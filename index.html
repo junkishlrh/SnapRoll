@@ -124,7 +124,7 @@
           <span id="galleryCountBadge" class="font-mono-tech text-[11px] bg-zinc-300/70 text-zinc-700 px-1.5 py-0.2 rounded-md">0</span>
         </button>
         <button onclick="switchTab('host')" id="tab-host" class="tab-btn px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 transition-all flex items-center gap-1">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <svg id="hostTabIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
           </svg>
           <span>Host & QR</span>
@@ -295,17 +295,17 @@
         </div>
       </div>
 
-      <!-- Host PIN Lock Screen -->
+      <!-- Host PIN Lock Screen for Gallery -->
       <div id="hostGalleryLockBox" class="hidden bg-white border border-zinc-200 rounded-3xl p-8 text-center max-w-md mx-auto shadow-sm">
         <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 mx-auto flex items-center justify-center mb-3">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
         </div>
         <h3 class="font-extrabold text-base text-zinc-900">Host-Only Shared Gallery</h3>
         <p class="text-xs text-zinc-500 mt-1">The host has set this event so guests only see <strong>My Shots</strong>. Enter the Host PIN to view everyone's photos.</p>
-        <div class="mt-4 flex gap-2 max-w-xs mx-auto">
+        <form onsubmit="event.preventDefault(); unlockHostPanel('unlockGalleryPinInput');" class="mt-4 flex gap-2 max-w-xs mx-auto">
           <input type="password" id="unlockGalleryPinInput" placeholder="Enter Host PIN" class="flex-1 bg-zinc-50 border border-zinc-300 rounded-xl px-3 py-2 text-sm text-center font-mono-tech focus:outline-none focus:border-zinc-900" />
-          <button onclick="unlockHostGallery()" class="px-4 py-2 rounded-xl bg-zinc-900 text-white font-bold text-xs hover:bg-zinc-800">Unlock</button>
-        </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-zinc-900 text-white font-bold text-xs hover:bg-zinc-800">Unlock</button>
+        </form>
       </div>
 
       <!-- Empty Gallery State -->
@@ -326,16 +326,37 @@
 
     <!-- ==================== 3. HOST & QR CODE DASHBOARD ==================== -->
     <section id="view-host" class="hidden max-w-4xl mx-auto space-y-6">
-      <div class="grid md:grid-cols-5 gap-6">
+
+      <!-- Host PIN Lock Screen for Host & QR Dashboard -->
+      <div id="hostDashboardLockBox" class="hidden bg-white border border-zinc-200 rounded-3xl p-8 text-center max-w-md mx-auto shadow-sm my-8">
+        <div class="w-12 h-12 rounded-2xl bg-zinc-900 text-amber-400 mx-auto flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        </div>
+        <h3 class="font-extrabold text-base text-zinc-900">Host Settings Locked</h3>
+        <p class="text-xs text-zinc-500 mt-1">Enter the Host PIN to view or change event limits, cloud keys, and QR settings.</p>
+        <form onsubmit="event.preventDefault(); unlockHostPanel('unlockDashboardPinInput');" class="mt-4 flex gap-2 max-w-xs mx-auto">
+          <input type="password" id="unlockDashboardPinInput" placeholder="Enter Host PIN" class="flex-1 bg-zinc-50 border border-zinc-300 rounded-xl px-3 py-2 text-sm text-center font-mono-tech focus:outline-none focus:border-zinc-900" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-zinc-900 text-white font-bold text-xs hover:bg-zinc-800">Unlock</button>
+        </form>
+        <button onclick="switchTab('camera')" class="mt-4 text-xs font-semibold text-zinc-500 hover:text-zinc-800">← Back to Camera</button>
+      </div>
+
+      <div id="hostDashboardContent" class="grid md:grid-cols-5 gap-6">
 
         <!-- Left Column: Event Config + Supabase Cloud Setup -->
         <div class="md:col-span-3 space-y-6">
           <!-- Event Settings Card -->
           <div class="bg-white rounded-3xl p-6 border border-zinc-200/90 shadow-sm space-y-4">
-            <div>
-              <span class="text-[11px] font-mono-tech uppercase tracking-wider text-amber-600 font-bold">Event Setup</span>
-              <h2 class="font-extrabold text-xl text-zinc-900">Customize Event & Photo Limit</h2>
-              <p class="text-xs text-zinc-500 mt-0.5">Configure your digital disposable roll. All settings encode straight into the guest QR link.</p>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-mono-tech uppercase tracking-wider text-amber-600 font-bold">Event Setup</span>
+                <h2 class="font-extrabold text-xl text-zinc-900">Customize Event & Photo Limit</h2>
+                <p class="text-xs text-zinc-500 mt-0.5">Configure your digital disposable roll. All settings encode straight into the guest QR link.</p>
+              </div>
+              <button id="lockHostBtn" onclick="lockHostSession()" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[11px] font-bold flex items-center gap-1" title="Lock host controls">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                Lock
+              </button>
             </div>
 
             <div class="space-y-3.5">
@@ -364,9 +385,9 @@
                 </div>
 
                 <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5">
-                  <label class="block text-xs font-bold text-zinc-800 mb-1">Host Gallery PIN (Optional)</label>
-                  <input type="text" id="hostPinInput" maxlength="12" placeholder="Leave blank = public" class="w-full bg-white border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs font-mono-tech focus:outline-none focus:border-zinc-900" />
-                  <p class="text-[10px] text-zinc-500 mt-1">If set, guests only see their own shots unless they enter this PIN.</p>
+                  <label class="block text-xs font-bold text-zinc-800 mb-1">Host PIN (Protects Host & Gallery)</label>
+                  <input type="text" id="hostPinInput" maxlength="12" placeholder="Leave blank = unlocked" class="w-full bg-white border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs font-mono-tech focus:outline-none focus:border-zinc-900" />
+                  <p class="text-[10px] text-zinc-500 mt-1">Locks both the Host & QR tab and the All Guests gallery on guest devices.</p>
                 </div>
               </div>
             </div>
@@ -511,6 +532,7 @@
       photos: [],
       serverGuestCount: null,
       hostUnlocked: false,
+      isGuestScanLink: false,
       activeTab: 'camera',
       galleryFilter: 'all',
       stream: null,
@@ -542,7 +564,7 @@
       // Override config from QR URL parameters if scanned by a guest
       const params = new URLSearchParams(window.location.search);
       let urlUpdated = false;
-      if (params.get('event')) { state.config.eventId = params.get('event'); urlUpdated = true; }
+      if (params.get('event')) { state.config.eventId = params.get('event'); urlUpdated = true; state.isGuestScanLink = true; }
       if (params.get('title')) { state.config.title = params.get('title'); urlUpdated = true; }
       if (params.get('welcome')) { state.config.welcome = params.get('welcome'); urlUpdated = true; }
       if (params.get('limit')) {
@@ -733,6 +755,11 @@
       return Math.max(0, state.config.limit - getGuestUsedCount());
     }
 
+    function isHostLocked() {
+      const hasPin = Boolean((state.config.hostPin || '').trim());
+      return hasPin && !state.hostUnlocked;
+    }
+
     function updateUI() {
       const remaining = getShotsRemaining();
       const limit = state.config.limit;
@@ -748,6 +775,23 @@
       document.getElementById('shotsRemainingLCD').textContent = String(remaining).padStart(2, '0');
       document.getElementById('navCounterBadge').textContent = remaining;
       document.getElementById('galleryCountBadge').textContent = state.photos.length;
+
+      // Update Host tab visibility & lock state
+      const hostTabBtn = document.getElementById('tab-host');
+      const lockHostBtn = document.getElementById('lockHostBtn');
+      const hasPin = Boolean((state.config.hostPin || '').trim());
+
+      if (state.isGuestScanLink && hasPin && !state.hostUnlocked) {
+        hostTabBtn.classList.add('hidden');
+      } else {
+        hostTabBtn.classList.remove('hidden');
+      }
+
+      if (hasPin && state.hostUnlocked) {
+        lockHostBtn.classList.remove('hidden');
+      } else {
+        lockHostBtn.classList.add('hidden');
+      }
 
       const segmentsContainer = document.getElementById('filmSegments');
       segmentsContainer.innerHTML = '';
@@ -788,6 +832,7 @@
         miniContainer.classList.add('hidden');
       }
 
+      renderHostPanelState();
       renderGallery();
     }
 
@@ -1066,7 +1111,7 @@
     }
 
     // =========================================================================
-    // GALLERY & HOST PIN LOCKING
+    // GALLERY & HOST PIN LOCKING (GALLERY + HOST DASHBOARD)
     // =========================================================================
     function setGalleryFilter(filter) {
       state.galleryFilter = filter;
@@ -1079,16 +1124,37 @@
       renderGallery();
     }
 
-    function unlockHostGallery() {
-      const entered = document.getElementById('unlockGalleryPinInput').value.trim();
+    function unlockHostPanel(inputId) {
+      const inputEl = document.getElementById(inputId);
+      const entered = (inputEl ? inputEl.value : '').trim();
       if (entered && entered === state.config.hostPin) {
         state.hostUnlocked = true;
         sessionStorage.setItem(STORAGE_KEYS.HOST_UNLOCKED, 'true');
-        document.getElementById('unlockGalleryPinInput').value = '';
-        showToast('Host gallery unlocked!', '🔓');
-        renderGallery();
+        if (inputEl) inputEl.value = '';
+        showToast('Host controls & gallery unlocked!', '🔓');
+        updateUI();
+        if (state.activeTab === 'host') generateQRCode();
       } else {
         showToast('Incorrect Host PIN', '❌');
+      }
+    }
+
+    function lockHostSession() {
+      state.hostUnlocked = false;
+      sessionStorage.removeItem(STORAGE_KEYS.HOST_UNLOCKED);
+      showToast('Host controls locked', '🔒');
+      updateUI();
+    }
+
+    function renderHostPanelState() {
+      const lockBox = document.getElementById('hostDashboardLockBox');
+      const contentBox = document.getElementById('hostDashboardContent');
+      if (isHostLocked()) {
+        lockBox.classList.remove('hidden');
+        contentBox.classList.add('hidden');
+      } else {
+        lockBox.classList.add('hidden');
+        contentBox.classList.remove('hidden');
       }
     }
 
@@ -1105,7 +1171,7 @@
         privacyBadge.classList.add('hidden');
       }
 
-      if (hasPin && !state.hostUnlocked && state.galleryFilter === 'all') {
+      if (isHostLocked() && state.galleryFilter === 'all') {
         grid.innerHTML = '';
         empty.classList.add('hidden');
         lockBox.classList.remove('hidden');
@@ -1162,6 +1228,11 @@
     }
 
     function downloadAllPhotos() {
+      if (isHostLocked() && state.galleryFilter === 'all') {
+        showToast('Enter Host PIN to download all guest photos', '🔒');
+        return;
+      }
+
       const list = state.galleryFilter === 'mine'
         ? state.photos.filter(p => p.guestId === state.guestId)
         : state.photos;
@@ -1337,7 +1408,10 @@
         if (state.supabaseClient) fetchCloudPhotos();
         renderGallery();
       }
-      if (tab === 'host') generateQRCode();
+      if (tab === 'host') {
+        renderHostPanelState();
+        if (!isHostLocked()) generateQRCode();
+      }
     }
 
     function openGuestNameModal() {
