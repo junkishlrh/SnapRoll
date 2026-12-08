@@ -381,7 +381,7 @@
                   <span id="supabaseCardBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 font-bold">Not Connected</span>
                 </div>
                 <h3 class="font-extrabold text-lg text-zinc-900 mt-0.5">Supabase Cloud Connection</h3>
-                <p class="text-xs text-zinc-500 mt-0.5">Paste your Supabase Project URL and Anon Public Key so every guest's phone uploads into one shared gallery.</p>
+                <p class="text-xs text-zinc-500 mt-0.5">Paste your Supabase Project URL and Publishable Key (found in <strong>Settings → API Keys</strong>) so every guest's phone uploads into one shared gallery.</p>
               </div>
             </div>
 
@@ -391,8 +391,8 @@
                 <input type="url" id="sbUrlInput" placeholder="https://your-project-id.supabase.co" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2 text-xs font-mono-tech focus:outline-none focus:border-emerald-600" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-zinc-700 mb-1">Supabase Anon Public Key</label>
-                <input type="text" id="sbKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2 text-xs font-mono-tech focus:outline-none focus:border-emerald-600" />
+                <label class="block text-xs font-bold text-zinc-700 mb-1">Supabase Publishable Key</label>
+                <input type="text" id="sbKeyInput" placeholder="sb_publishable_..." class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2 text-xs font-mono-tech focus:outline-none focus:border-emerald-600" />
               </div>
             </div>
 
@@ -551,9 +551,10 @@
         urlUpdated = true;
       }
       if (params.get('pin') !== null) { state.config.hostPin = params.get('pin'); urlUpdated = true; }
-      if (params.get('sbUrl') && params.get('sbKey')) {
+      const paramPubKey = params.get('sbPublishableKey') || params.get('sbKey');
+      if (params.get('sbUrl') && paramPubKey) {
         state.config.sbUrl = params.get('sbUrl');
-        state.config.sbKey = params.get('sbKey');
+        state.config.sbKey = paramPubKey;
         urlUpdated = true;
       }
       if (urlUpdated) {
@@ -690,7 +691,11 @@
       const url = document.getElementById('sbUrlInput').value.trim();
       const key = document.getElementById('sbKeyInput').value.trim();
       if (!url || !key) {
-        showToast('Paste both Project URL and Anon Key first', '⚠️');
+        showToast('Paste both Project URL and Publishable Key first', '⚠️');
+        return;
+      }
+      if (key.startsWith('sb_secret_')) {
+        showToast('Use your Publishable key (sb_publishable_...), never a Secret key!', '🛑');
         return;
       }
       try {
@@ -731,7 +736,6 @@
     function updateUI() {
       const remaining = getShotsRemaining();
       const limit = state.config.limit;
-      const used = getGuestUsedCount();
 
       document.getElementById('headerEventSubtitle').textContent = state.config.title;
       document.getElementById('guestEventTitle').textContent = state.config.title;
@@ -1203,6 +1207,11 @@
       const sbUrl = document.getElementById('sbUrlInput').value.trim();
       const sbKey = document.getElementById('sbKeyInput').value.trim();
 
+      if (sbKey.startsWith('sb_secret_')) {
+        showToast('Do not use a Secret key! Use your sb_publishable_... key.', '🛑');
+        return;
+      }
+
       state.config = { eventId, title, welcome, limit, hostPin, sbUrl, sbKey };
       localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config));
 
@@ -1227,7 +1236,7 @@
       if (state.config.hostPin) params.set('pin', state.config.hostPin);
       if (state.config.sbUrl && state.config.sbKey) {
         params.set('sbUrl', state.config.sbUrl);
-        params.set('sbKey', state.config.sbKey);
+        params.set('sbPublishableKey', state.config.sbKey);
       }
       return `${baseUrl}?${params.toString()}`;
     }
