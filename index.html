@@ -3,541 +3,445 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SnapRoll — Digital Disposable Camera for Events</title>
-  <!-- Tailwind CSS -->
+  <title>SnapRoll — Event Disposable Camera & Cloud Gallery</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- QRious for crisp client-side QR Code Generation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
-  <!-- Google Fonts: Plus Jakarta Sans, Caveat (handwritten Polaroid captions), & JetBrains Mono -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            handwriting: ['Caveat', 'cursive'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            cream: '#FAF7F2',
-            sand: '#F2ECE1',
-            terracotta: '#D96B43',
-            terracottaDark: '#B8522E',
-            charcoal: '#1E1D1B',
-            filmAmber: '#F59E0B',
-          }
-        }
-      }
-    }
-  </script>
-
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-cream: #F6F3EC;
+      --ink-dark: #18181B;
+      --accent-amber: #F59E0B;
+      --accent-coral: #F43F5E;
+      --camera-body: #1E2025;
+      --camera-trim: #2C2F36;
+    }
     body {
-      background-color: #FAF7F2;
-      color: #1E1D1B;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--ink-dark);
       -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
     }
+    .font-mono-tech { font-family: 'Space Mono', monospace; }
+    .font-handwriting { font-family: 'Caveat', cursive; }
 
-    /* Disposable Camera Body Texture & Tactile Buttons */
     .camera-shell {
-      background: linear-gradient(145deg, #272523 0%, #171615 100%);
-      box-shadow: 0 24px 48px -12px rgba(23, 22, 21, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      background: linear-gradient(145deg, #272A30 0%, #17181C 100%);
+      box-shadow:
+        0 24px 48px -12px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.6);
     }
-
     .shutter-btn {
-      background: radial-gradient(circle at 30% 30%, #ff7a4d, #d96b43 65%, #a64321 100%);
-      box-shadow: 0 6px 0 #7a2e14, 0 12px 24px rgba(217, 107, 67, 0.45);
+      background: radial-gradient(circle at 35% 35%, #FF6B6B, #E11D48 70%, #9F1239 100%);
+      box-shadow:
+        0 6px 0 #881337,
+        0 12px 20px rgba(225, 29, 72, 0.4),
+        inset 0 2px 4px rgba(255, 255, 255, 0.45);
       transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
     .shutter-btn:active:not(:disabled) {
       transform: translateY(4px);
-      box-shadow: 0 2px 0 #7a2e14, 0 6px 12px rgba(217, 107, 67, 0.35);
+      box-shadow:
+        0 2px 0 #881337,
+        0 4px 10px rgba(225, 29, 72, 0.3),
+        inset 0 2px 4px rgba(255, 255, 255, 0.3);
+    }
+    .shutter-btn:disabled {
+      background: #4B5563;
+      box-shadow: 0 4px 0 #374151;
+      cursor: not-allowed;
+      opacity: 0.6;
     }
 
-    /* Camera Flash Animation */
     @keyframes cameraFlash {
       0% { opacity: 0.95; }
       100% { opacity: 0; }
     }
-    .flash-active {
-      animation: cameraFlash 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
+    .flash-active { animation: cameraFlash 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-    /* Polaroid Card Styling */
     .polaroid-card {
       background: #FFFFFF;
-      padding: 12px 12px 18px 12px;
-      border-radius: 6px;
-      box-shadow: 0 10px 25px -5px rgba(30, 29, 27, 0.1), 0 4px 10px -2px rgba(30, 29, 27, 0.05);
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      padding: 12px 12px 20px 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
     }
     .polaroid-card:hover {
-      transform: translateY(-4px) scale(1.015);
-      box-shadow: 0 20px 32px -8px rgba(30, 29, 27, 0.16);
+      transform: translateY(-4px) rotate(0deg) !important;
+      box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.14);
+      z-index: 10;
     }
-
-    /* Film Perforations */
-    .film-strip-holes {
-      background-image: radial-gradient(circle, #171615 3px, transparent 3.5px);
-      background-size: 16px 14px;
-      background-repeat: repeat-x;
-    }
-
-    /* Print Styles for QR Card */
-    @media print {
-      body * { visibility: hidden; }
-      #printable-qr-area, #printable-qr-area * { visibility: visible; }
-      #printable-qr-area {
-        position: fixed;
-        inset: 0;
-        margin: auto;
-        width: 100%;
-        max-width: 460px;
-        height: fit-content;
-        box-shadow: none !important;
-        border: 2px solid #1E1D1B !important;
-      }
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans selection:bg-terracotta selection:text-white">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Full-Screen Camera Flash Overlay -->
-  <div id="flash-overlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
+  <!-- Flash Overlay -->
+  <div id="flashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
 
-  <!-- Custom Non-Blocking Toast Notification -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
-
-  <!-- Custom Confirmation Modal (Replaces window.confirm) -->
-  <div id="confirm-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-stone-200">
-      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-4 text-xl">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-      </div>
-      <h3 id="confirm-title" class="text-lg font-bold text-charcoal mb-1">Confirm Action</h3>
-      <p id="confirm-message" class="text-sm text-stone-600 mb-6">Are you sure you want to proceed?</p>
-      <div class="flex gap-3 justify-end">
-        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition">Cancel</button>
-        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition">Confirm</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Lightbox Modal for Gallery Photos -->
-  <div id="lightbox-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden flex-col items-center justify-center p-4" onclick="closeLightbox(event)">
-    <button onclick="closeLightbox(event, true)" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg transition" aria-label="Close Lightbox">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-    <div class="bg-white p-3 sm:p-4 pb-6 rounded-xl max-w-lg w-full shadow-2xl transform transition-all" onclick="event.stopPropagation()">
-      <div class="aspect-[4/3] w-full bg-stone-900 rounded-lg overflow-hidden mb-4">
-        <img id="lightbox-img" src="" alt="Event memory" class="w-full h-full object-contain" />
-      </div>
-      <div class="flex items-center justify-between px-1">
-        <div>
-          <p id="lightbox-caption" class="font-handwriting text-2xl sm:text-3xl text-charcoal leading-none"></p>
-          <p id="lightbox-meta" class="text-xs text-stone-500 mt-1"></p>
-        </div>
-        <a id="lightbox-download" href="#" download="snaproll-photo.jpg" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-charcoal text-xs font-semibold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-download"></i> Save
-        </a>
-      </div>
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+    <div id="toastInner" class="bg-zinc-900 text-white px-4 py-2.5 rounded-full shadow-xl text-sm font-medium flex items-center gap-2 border border-zinc-700">
+      <span id="toastIcon">✨</span>
+      <span id="toastMsg">Photo saved to roll!</span>
     </div>
   </div>
 
   <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-stone-200/80">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('guest')">
-        <div class="w-9 h-9 rounded-xl bg-charcoal text-amber-400 flex items-center justify-center shadow-sm">
-          <i class="fa-solid fa-camera-retro text-lg"></i>
+  <header class="sticky top-0 z-30 bg-[#F6F3EC]/90 backdrop-blur-md border-b border-zinc-200/80">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-zinc-900 text-amber-400 flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <circle cx="12" cy="13" r="3" />
+          </svg>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <span class="font-bold tracking-tight text-base sm:text-lg text-charcoal">SnapRoll</span>
-            <span id="sync-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Live</span>
+            <span class="font-extrabold tracking-tight text-lg leading-none">SnapRoll</span>
+            <span id="syncStatusPill" class="text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold">
+              Local Mode
+            </span>
           </div>
-          <p id="header-event-name" class="text-xs text-stone-500 truncate max-w-[170px] sm:max-w-[260px]">Sarah & Leo's Wedding</p>
+          <p id="headerEventSubtitle" class="text-[11px] text-zinc-500 font-medium truncate max-w-[150px] sm:max-w-[240px]">Summer Rooftop Soirée</p>
         </div>
       </div>
 
-      <!-- Primary Navigation Tabs -->
-      <nav class="flex items-center bg-sand/90 p-1 rounded-2xl border border-stone-200/70 w-full sm:w-auto justify-between sm:justify-start">
-        <button id="tab-btn-guest" onclick="switchTab('guest')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all bg-charcoal text-white shadow-sm">
-          <i class="fa-solid fa-camera"></i>
+      <!-- Mode Switcher Tabs -->
+      <nav class="flex items-center bg-zinc-200/80 p-1 rounded-xl text-xs sm:text-sm font-semibold">
+        <button onclick="switchTab('camera')" id="tab-camera" class="tab-btn px-3 py-1.5 rounded-lg bg-white text-zinc-900 shadow-sm transition-all flex items-center gap-1.5">
           <span>Camera</span>
+          <span id="navCounterBadge" class="font-mono-tech text-[11px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-md">10</span>
         </button>
-        <button id="tab-btn-gallery" onclick="switchTab('gallery')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all text-stone-600 hover:text-charcoal">
-          <i class="fa-solid fa-images"></i>
+        <button onclick="switchTab('gallery')" id="tab-gallery" class="tab-btn px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 transition-all flex items-center gap-1.5">
           <span>Gallery</span>
-          <span id="nav-photo-count" class="ml-0.5 px-1.5 py-0.2 bg-terracotta/15 text-terracotta text-[11px] rounded-full font-bold">0</span>
+          <span id="galleryCountBadge" class="font-mono-tech text-[11px] bg-zinc-300/70 text-zinc-700 px-1.5 py-0.2 rounded-md">0</span>
         </button>
-        <button id="tab-btn-host" onclick="switchTab('host')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all text-stone-600 hover:text-charcoal">
-          <i class="fa-solid fa-qrcode"></i>
+        <button onclick="switchTab('host')" id="tab-host" class="tab-btn px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 transition-all flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
           <span>Host & QR</span>
         </button>
       </nav>
     </div>
   </header>
 
-  <!-- Main Content Area -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:py-8">
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 1: GUEST DISPOSABLE CAMERA EXPERIENCE                            -->
-    <!-- ===================================================================== -->
-    <section id="view-guest" class="max-w-md mx-auto space-y-5">
-
-      <!-- Guest Welcome Banner -->
-      <div class="bg-white rounded-3xl p-5 shadow-sm border border-stone-200/80 text-center relative overflow-hidden">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-semibold mb-2">
-          <i class="fa-solid fa-sparkles text-amber-500"></i>
-          <span>Guest Disposable Camera</span>
-        </div>
-        <h1 id="guest-event-title" class="text-2xl font-bold text-charcoal tracking-tight">Sarah & Leo's Wedding</h1>
-        <p id="guest-welcome-msg" class="text-sm text-stone-600 mt-1 leading-relaxed">Snap candid moments from tonight! Every guest gets a limited roll of film—make every shot count.</p>
-
-        <!-- Guest Name Pill / Quick Edit -->
-        <div class="mt-4 pt-3.5 border-t border-stone-100 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 text-left">
-            <div class="w-8 h-8 rounded-full bg-terracotta/10 text-terracotta flex items-center justify-center text-xs font-bold">
-              <i class="fa-solid fa-user"></i>
-            </div>
-            <div>
-              <p class="text-[11px] uppercase tracking-wider text-stone-400 font-semibold">Photographer</p>
-              <p id="display-guest-name" class="text-sm font-semibold text-charcoal">Guest #1042</p>
-            </div>
-          </div>
-          <button onclick="toggleGuestNameEditor()" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-semibold text-stone-700 transition">
-            <i class="fa-solid fa-pen mr-1"></i> Edit Name
-          </button>
-        </div>
-
-        <!-- Inline Guest Name Input Form -->
-        <div id="guest-name-editor" class="hidden mt-3 pt-3 border-t border-stone-100 flex gap-2">
-          <input id="guest-name-input" type="text" maxlength="28" placeholder="Enter your name (e.g., Aunt Maya)" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-terracotta" />
-          <button onclick="saveGuestName()" class="px-4 py-2 rounded-xl bg-charcoal text-white text-xs font-semibold hover:bg-stone-800 transition">Save</button>
-        </div>
-      </div>
-
-      <!-- Film Roll Counter & Visual Progress -->
-      <div class="bg-charcoal text-white rounded-3xl p-4 shadow-md border border-stone-800">
-        <div class="flex items-center justify-between mb-2">
+    <!-- ==================== 1. GUEST CAMERA VIEW ==================== -->
+    <section id="view-camera" class="max-w-md mx-auto space-y-5">
+      <div class="bg-white/80 border border-zinc-200/90 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-            <span class="text-xs font-mono uppercase tracking-wider text-stone-300">Film Roll Status</span>
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <h1 id="guestEventTitle" class="font-bold text-base text-zinc-900 truncate">Summer Rooftop Soirée</h1>
           </div>
-          <span id="shots-remaining-badge" class="font-mono text-sm font-bold text-amber-400">10 of 10 shots left</span>
+          <p id="guestWelcomeMsg" class="text-xs text-zinc-500 mt-0.5 truncate">Snap candid moments! Every shot goes straight to the host album.</p>
         </div>
-
-        <!-- Segmented Film Frames Indicator -->
-        <div id="film-frames-bar" class="grid grid-cols-10 gap-1.5 my-2.5">
-          <!-- Populated dynamically via JS -->
-        </div>
-
-        <div class="flex items-center justify-between text-[11px] text-stone-400 font-mono">
-          <span>ISO 400 • COLOR NEGATIVE</span>
-          <span id="guest-uploaded-count">0 uploaded by you</span>
-        </div>
-      </div>
-
-      <!-- Out-of-Film Limit Reached State -->
-      <div id="limit-reached-card" class="hidden bg-white rounded-3xl p-7 text-center border-2 border-amber-300 shadow-lg space-y-4">
-        <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 mx-auto flex items-center justify-center text-3xl">
-          <i class="fa-solid fa-film"></i>
-        </div>
-        <div>
-          <h2 class="text-xl font-bold text-charcoal">You've used all your shots!</h2>
-          <p class="text-sm text-stone-600 mt-1.5 leading-relaxed">Thank you for capturing memories for <span id="limit-event-name" class="font-semibold text-charcoal">this event</span>. Your roll is full and safely developed in the live gallery.</p>
-        </div>
-        <button onclick="switchTab('gallery')" class="w-full py-3.5 px-5 rounded-2xl bg-terracotta hover:bg-terracottaDark text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
-          <i class="fa-solid fa-images"></i>
-          <span>View Shared Event Gallery</span>
+        <button onclick="openGuestNameModal()" class="shrink-0 text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+          <span id="guestBadgeName">Guest</span>
+          <svg class="w-3 h-3 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
         </button>
       </div>
 
-      <!-- Interactive Disposable Camera Body -->
-      <div id="camera-device-container" class="camera-shell rounded-[2rem] p-4 sm:p-5 text-white relative overflow-hidden">
-        <!-- Top Camera Strip Detail -->
-        <div class="flex items-center justify-between mb-3 px-1">
+      <!-- Disposable Camera Body -->
+      <div class="camera-shell rounded-[2rem] p-5 text-white relative overflow-hidden">
+        <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
-            <div class="px-2.5 py-0.5 rounded bg-amber-400 text-charcoal font-mono font-bold text-[11px] tracking-wider">FLASH READY</div>
-            <span class="text-[11px] font-mono text-stone-400">35MM LENS</span>
+            <div class="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_#F43F5E]"></div>
+            <span class="font-mono-tech text-[11px] tracking-widest uppercase text-zinc-400">ISO 400 • 35MM</span>
           </div>
-          <button id="flip-camera-btn" onclick="flipCamera()" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white flex items-center gap-1.5 transition" title="Switch Front/Rear Camera">
-            <i class="fa-solid fa-camera-rotate"></i>
-            <span>Flip</span>
-          </button>
+          <div class="bg-black/70 border border-zinc-700/80 px-3 py-1 rounded-lg flex items-center gap-2">
+            <span class="text-[10px] font-mono-tech uppercase text-zinc-400">Shots Left</span>
+            <span id="shotsRemainingLCD" class="font-mono-tech font-bold text-amber-400 text-base leading-none">10</span>
+          </div>
         </div>
 
-        <!-- Viewfinder / Preview Frame -->
-        <div class="relative aspect-[4/3] w-full bg-black rounded-2xl overflow-hidden border-2 border-stone-700/80 shadow-inner flex items-center justify-center">
+        <!-- Film Roll Progress Bar -->
+        <div class="mb-4">
+          <div id="filmSegments" class="grid grid-cols-10 gap-1 h-2"></div>
+        </div>
 
-          <!-- 1. Idle Prompt Before Opening Camera -->
-          <div id="camera-idle-state" class="text-center p-6 space-y-4">
-            <div class="w-16 h-16 rounded-full bg-white/10 border border-white/15 mx-auto flex items-center justify-center text-2xl text-amber-400">
-              <i class="fa-solid fa-aperture"></i>
+        <!-- Viewfinder Screen -->
+        <div class="relative aspect-[4/3] w-full bg-zinc-950 rounded-2xl overflow-hidden border-2 border-zinc-800 shadow-inner flex items-center justify-center">
+          <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+          <img id="capturedPreview" alt="Captured preview" class="w-full h-full object-cover hidden" />
+
+          <!-- Idle / Start Camera Prompt -->
+          <div id="cameraIdleState" class="text-center p-6 space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-zinc-800/90 border border-zinc-700 mx-auto flex items-center justify-center text-amber-400">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
             </div>
             <div>
-              <p class="font-semibold text-base text-white">Ready to Capture?</p>
-              <p class="text-xs text-stone-400 mt-1 max-w-[230px] mx-auto">Open your live viewfinder or snap directly with your phone's native camera.</p>
+              <p class="font-bold text-sm text-zinc-100">Ready to capture the moment?</p>
+              <p class="text-xs text-zinc-400 mt-1">Open your live viewfinder or snap with your phone's native camera.</p>
             </div>
-            <div class="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
-              <button onclick="startLiveCamera()" class="px-4 py-3 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold shadow-md transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-video"></i>
-                <span>Open Live Camera</span>
+            <div class="flex flex-col sm:flex-row gap-2 justify-center pt-1">
+              <button onclick="startLiveCamera()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                Open Live Camera
               </button>
-              <label class="px-4 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold cursor-pointer transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-camera"></i>
-                <span>Native Camera / Upload</span>
-                <input id="native-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleNativeFileSelect(event)" />
+              <label class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer border border-zinc-700">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                Native Camera / Upload
+                <input type="file" id="nativeFileInput" accept="image/*" capture="environment" class="hidden" onchange="handleNativeFile(event)" />
               </label>
             </div>
           </div>
 
-          <!-- 2. Live WebRTC Video Stream -->
-          <video id="camera-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
-
-          <!-- Viewfinder Grid Crosshair Overlay -->
-          <div id="viewfinder-guides" class="hidden pointer-events-none absolute inset-0 border border-white/15">
-            <div class="absolute inset-x-0 top-1/3 border-t border-white/15"></div>
-            <div class="absolute inset-x-0 top-2/3 border-t border-white/15"></div>
-            <div class="absolute inset-y-0 left-1/3 border-l border-white/15"></div>
-            <div class="absolute inset-y-0 left-2/3 border-l border-white/15"></div>
-            <div class="w-6 h-6 border-2 border-amber-400/70 rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
-          </div>
-
-          <!-- 3. Captured Photo Review Before Uploading -->
-          <img id="captured-preview-img" src="" alt="Captured preview" class="hidden w-full h-full object-contain bg-stone-950" />
-        </div>
-
-        <!-- Optional Caption Input during Photo Review -->
-        <div id="caption-input-box" class="hidden mt-3">
-          <input id="photo-caption-input" type="text" maxlength="50" placeholder="Add a quick note (optional, e.g. 'Cheers! 🥂')" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-stone-400 focus:outline-none focus:border-amber-400" />
-        </div>
-
-        <!-- Bottom Camera Controls -->
-        <div class="mt-4 flex items-center justify-center min-h-[68px]">
-          <!-- Live Camera Shutter Controls -->
-          <div id="live-shutter-controls" class="hidden w-full flex items-center justify-between px-3">
-            <button onclick="stopLiveCamera()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-stone-300 transition">
-              Close
-            </button>
-            <button id="shutter-trigger-btn" onclick="captureLivePhoto()" class="shutter-btn w-16 h-16 rounded-full border-4 border-white flex items-center justify-center text-white text-xl" aria-label="Take Photo">
-              <i class="fa-solid fa-camera"></i>
-            </button>
-            <label class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-stone-300 cursor-pointer transition" title="Upload from device">
-              <i class="fa-solid fa-image mr-1"></i> File
-              <input type="file" accept="image/*" class="hidden" onchange="handleNativeFileSelect(event)" />
-            </label>
-          </div>
-
-          <!-- Photo Review Controls (Retake vs Upload) -->
-          <div id="review-controls" class="hidden w-full grid grid-cols-2 gap-3">
-            <button onclick="retakePhoto()" class="py-3 px-4 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
-              <i class="fa-solid fa-rotate-left"></i>
-              <span>Retake</span>
-            </button>
-            <button id="upload-photo-btn" onclick="uploadCapturedPhoto()" class="py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-charcoal font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition">
-              <i class="fa-solid fa-cloud-arrow-up"></i>
-              <span>Upload Shot</span>
+          <!-- Out of Film Lockout State -->
+          <div id="outOfFilmState" class="hidden absolute inset-0 bg-zinc-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+            <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mb-3 border border-rose-500/30">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            </div>
+            <h3 class="font-bold text-base text-white">Roll Complete!</h3>
+            <p id="outOfFilmSubtitle" class="text-xs text-zinc-400 mt-1 max-w-[240px]">You've used all your shots for this event. Your photos are safely stored in the gallery.</p>
+            <button onclick="switchTab('gallery')" class="mt-4 px-4 py-2 rounded-xl bg-amber-400 text-zinc-950 font-bold text-xs hover:bg-amber-300 transition-colors">
+              View Event Gallery →
             </button>
           </div>
 
-          <!-- Secondary Quick Upload Link when Idle -->
-          <div id="idle-footer-hint" class="text-center">
-            <p class="text-[11px] text-stone-400">Photos automatically develop in the live event gallery</p>
+          <!-- Live Viewfinder Reticle Overlay -->
+          <div id="viewfinderOverlay" class="hidden pointer-events-none absolute inset-3 border border-white/20 rounded-xl flex flex-col justify-between p-2.5">
+            <div class="flex justify-between items-start">
+              <span class="font-mono-tech text-[10px] text-amber-400/90 bg-black/40 px-1.5 py-0.5 rounded">REC ●</span>
+              <span class="font-mono-tech text-[10px] text-white/70 bg-black/40 px-1.5 py-0.5 rounded" id="liveTimestamp"></span>
+            </div>
+            <div class="w-6 h-6 border border-white/30 rounded-full mx-auto opacity-60"></div>
+            <div class="flex justify-between items-end">
+              <span class="font-mono-tech text-[10px] text-white/60">AUTO-FLASH</span>
+              <span class="font-mono-tech text-[10px] text-white/60">CLOUD-SYNC</span>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 2: SHARED LIVE EVENT GALLERY                                     -->
-    <!-- ===================================================================== -->
-    <section id="view-gallery" class="hidden space-y-6">
-      <!-- Gallery Header -->
-      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 id="gallery-event-title" class="text-xl sm:text-2xl font-bold text-charcoal">Sarah & Leo's Wedding</h2>
-            <span class="px-2.5 py-0.5 rounded-full bg-terracotta/10 text-terracotta text-xs font-bold" id="gallery-total-badge">0 Photos</span>
+        <!-- Post-Capture Caption & Confirm Controls -->
+        <div id="reviewControls" class="hidden mt-4 space-y-3 bg-zinc-900/90 p-3.5 rounded-2xl border border-zinc-800">
+          <div>
+            <label class="block text-[11px] font-mono-tech uppercase text-zinc-400 mb-1">Add a quick note (optional)</label>
+            <input type="text" id="photoCaptionInput" maxlength="60" placeholder="e.g., Cheers to the newlyweds! 🥂" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400" />
           </div>
-          <p class="text-sm text-stone-500 mt-0.5">Live shared roll from all guests at the event. Tap any Polaroid to enlarge.</p>
+          <div class="flex gap-2">
+            <button id="retakeBtn" onclick="retakePhoto()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs transition-colors">
+              Retake
+            </button>
+            <button id="uploadBtn" onclick="confirmAndUploadPhoto()" class="flex-[2] py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-lg">
+              <svg id="uploadBtnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span id="uploadBtnText">Upload & Use 1 Shot</span>
+            </button>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Filter Toggle: All vs My Shots -->
-          <div class="bg-stone-100 p-1 rounded-xl flex text-xs font-semibold">
-            <button id="filter-all-btn" onclick="setGalleryFilter('all')" class="px-3 py-1.5 rounded-lg bg-white text-charcoal shadow-sm transition">All Guests</button>
-            <button id="filter-mine-btn" onclick="setGalleryFilter('mine')" class="px-3 py-1.5 rounded-lg text-stone-600 hover:text-charcoal transition">My Shots</button>
-          </div>
+        <!-- Primary Camera Hardware Controls -->
+        <div id="liveControls" class="mt-5 flex items-center justify-between px-3">
+          <label class="w-11 h-11 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 flex items-center justify-center text-zinc-300 cursor-pointer transition-colors" title="Upload from device">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleNativeFile(event)" />
+          </label>
 
-          <button onclick="switchTab('guest')" class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
-            <i class="fa-solid fa-camera"></i>
-            <span>Take a Photo</span>
+          <button id="shutterButton" onclick="captureFrame()" disabled class="shutter-btn w-18 h-18 w-[72px] h-[72px] rounded-full border-4 border-zinc-900 flex items-center justify-center" title="Take Photo">
+            <div class="w-14 h-14 rounded-full border border-white/30"></div>
+          </button>
+
+          <button id="flipCameraBtn" onclick="flipCamera()" class="w-11 h-11 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 flex items-center justify-center text-zinc-300 transition-colors" title="Flip front/rear camera">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Empty State -->
-      <div id="gallery-empty-state" class="hidden bg-white rounded-3xl p-12 text-center border border-dashed border-stone-300 space-y-3">
-        <div class="w-14 h-14 rounded-2xl bg-stone-100 text-stone-400 mx-auto flex items-center justify-center text-2xl">
-          <i class="fa-regular fa-images"></i>
+      <!-- Recent Mini Strip -->
+      <div id="guestMiniStripContainer" class="hidden">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Your Uploaded Film</span>
+          <button onclick="switchTab('gallery')" class="text-xs font-semibold text-amber-700 hover:underline">Open Gallery →</button>
         </div>
-        <h3 class="text-lg font-bold text-charcoal">No photos developed yet</h3>
-        <p class="text-sm text-stone-500 max-w-sm mx-auto">Be the first guest to snap a candid photo and start the event album!</p>
-        <button onclick="switchTab('guest')" class="mt-2 px-5 py-2.5 rounded-xl bg-charcoal text-white text-sm font-semibold hover:bg-stone-800 transition">
-          Open Guest Camera
-        </button>
-      </div>
-
-      <!-- Polaroid Masonry/Responsive Grid -->
-      <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-        <!-- Polaroid Cards injected here -->
+        <div id="guestMiniStrip" class="flex gap-2.5 overflow-x-auto pb-2 no-scrollbar"></div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 3: HOST / EVENT DASHBOARD & QR CODE GENERATOR                    -->
-    <!-- ===================================================================== -->
-    <section id="view-host" class="hidden space-y-6">
-
-      <!-- Live Stats Strip -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
-          <p class="text-xs text-stone-500 font-medium">Total Photos</p>
-          <p id="stat-total-photos" class="text-2xl font-bold text-charcoal mt-1">0</p>
+    <!-- ==================== 2. SHARED HOST GALLERY VIEW ==================== -->
+    <section id="view-gallery" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/80 p-4 rounded-2xl border border-zinc-200/90">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="font-extrabold text-xl text-zinc-900" id="galleryTitle">Event Film Roll</h2>
+            <span id="galleryPrivacyBadge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-900 text-amber-400">Host Unlocked</span>
+          </div>
+          <p class="text-xs text-zinc-500" id="gallerySubtitle">Developed snapshots from all guests</p>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
-          <p class="text-xs text-stone-500 font-medium">Active Guests</p>
-          <p id="stat-active-guests" class="text-2xl font-bold text-charcoal mt-1">0</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
-          <p class="text-xs text-stone-500 font-medium">Limit / Guest</p>
-          <p id="stat-photo-limit" class="text-2xl font-bold text-terracotta mt-1">10</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
-          <p class="text-xs text-stone-500 font-medium">Your Shots Used</p>
-          <p id="stat-your-shots" class="text-2xl font-bold text-charcoal mt-1">0 / 10</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-zinc-100 p-1 rounded-xl flex text-xs font-semibold">
+            <button onclick="setGalleryFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg bg-white text-zinc-900 shadow-sm">All Guests</button>
+            <button onclick="setGalleryFilter('mine')" id="filter-mine" class="px-3 py-1.5 rounded-lg text-zinc-600">My Shots</button>
+          </div>
+          <button onclick="refreshGallery()" class="px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold flex items-center gap-1.5 transition-colors" title="Refresh cloud gallery">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Sync
+          </button>
+          <button onclick="downloadAllPhotos()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Save Roll
+          </button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Host PIN Lock Screen -->
+      <div id="hostGalleryLockBox" class="hidden bg-white border border-zinc-200 rounded-3xl p-8 text-center max-w-md mx-auto shadow-sm">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 mx-auto flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        </div>
+        <h3 class="font-extrabold text-base text-zinc-900">Host-Only Shared Gallery</h3>
+        <p class="text-xs text-zinc-500 mt-1">The host has set this event so guests only see <strong>My Shots</strong>. Enter the Host PIN to view everyone's photos.</p>
+        <div class="mt-4 flex gap-2 max-w-xs mx-auto">
+          <input type="password" id="unlockGalleryPinInput" placeholder="Enter Host PIN" class="flex-1 bg-zinc-50 border border-zinc-300 rounded-xl px-3 py-2 text-sm text-center font-mono-tech focus:outline-none focus:border-zinc-900" />
+          <button onclick="unlockHostGallery()" class="px-4 py-2 rounded-xl bg-zinc-900 text-white font-bold text-xs hover:bg-zinc-800">Unlock</button>
+        </div>
+      </div>
 
-        <!-- Left Column: Event Settings & Actions (7 cols) -->
-        <div class="lg:col-span-7 space-y-6">
-          <div class="bg-white rounded-3xl p-6 shadow-sm border border-stone-200/80 space-y-5">
-            <div class="flex items-center justify-between border-b border-stone-100 pb-4">
+      <!-- Empty Gallery State -->
+      <div id="emptyGalleryState" class="hidden text-center py-16 bg-white/60 rounded-3xl border border-dashed border-zinc-300">
+        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 mx-auto flex items-center justify-center mb-3">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        </div>
+        <h3 class="font-bold text-base text-zinc-800">No photos developed yet</h3>
+        <p class="text-xs text-zinc-500 mt-1 max-w-xs mx-auto">Switch to the Camera tab to snap the first memory for this event!</p>
+        <button onclick="switchTab('camera')" class="mt-4 px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-bold hover:bg-zinc-800">
+          Open Camera
+        </button>
+      </div>
+
+      <!-- Polaroid Grid -->
+      <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ==================== 3. HOST & QR CODE DASHBOARD ==================== -->
+    <section id="view-host" class="hidden max-w-4xl mx-auto space-y-6">
+      <div class="grid md:grid-cols-5 gap-6">
+
+        <!-- Left Column: Event Config + Supabase Cloud Setup -->
+        <div class="md:col-span-3 space-y-6">
+          <!-- Event Settings Card -->
+          <div class="bg-white rounded-3xl p-6 border border-zinc-200/90 shadow-sm space-y-4">
+            <div>
+              <span class="text-[11px] font-mono-tech uppercase tracking-wider text-amber-600 font-bold">Event Setup</span>
+              <h2 class="font-extrabold text-xl text-zinc-900">Customize Event & Photo Limit</h2>
+              <p class="text-xs text-zinc-500 mt-0.5">Configure your digital disposable roll. All settings encode straight into the guest QR link.</p>
+            </div>
+
+            <div class="space-y-3.5">
               <div>
-                <h2 class="text-lg font-bold text-charcoal">Event Camera Settings</h2>
-                <p class="text-xs text-stone-500">Customize what guests see when they scan your QR code.</p>
+                <label class="block text-xs font-bold text-zinc-700 mb-1">Event Name</label>
+                <input type="text" id="hostEventTitleInput" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-zinc-900" placeholder="e.g., Maya & Leo's Wedding" />
               </div>
-              <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-200">Host Mode</span>
-            </div>
 
-            <!-- Event Title -->
-            <div>
-              <label for="host-event-name" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">Event Name</label>
-              <input id="host-event-name" type="text" maxlength="45" value="Sarah & Leo's Wedding" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm font-medium focus:outline-none focus:border-terracotta" />
-            </div>
-
-            <!-- Welcome Message -->
-            <div>
-              <label for="host-welcome-msg" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">Guest Welcome Note</label>
-              <textarea id="host-welcome-msg" rows="2" maxlength="140" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-terracotta">Snap candid moments from tonight! Every guest gets a limited roll of film—make every shot count.</textarea>
-            </div>
-
-            <!-- Photo Limit Per Guest -->
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">Photo Limit Per Guest</label>
-              <div class="grid grid-cols-5 gap-2">
-                <button type="button" onclick="selectPresetLimit(5)" class="limit-preset-btn py-2.5 rounded-xl border border-stone-200 text-sm font-bold hover:border-terracotta transition" data-limit="5">5</button>
-                <button type="button" onclick="selectPresetLimit(10)" class="limit-preset-btn py-2.5 rounded-xl border-2 border-terracotta bg-terracotta/10 text-terracotta text-sm font-bold transition" data-limit="10">10</button>
-                <button type="button" onclick="selectPresetLimit(15)" class="limit-preset-btn py-2.5 rounded-xl border border-stone-200 text-sm font-bold hover:border-terracotta transition" data-limit="15">15</button>
-                <button type="button" onclick="selectPresetLimit(25)" class="limit-preset-btn py-2.5 rounded-xl border border-stone-200 text-sm font-bold hover:border-terracotta transition" data-limit="25">25</button>
-                <input id="host-custom-limit" type="number" min="1" max="100" value="10" aria-label="Custom photo limit" onchange="handleCustomLimitChange(this.value)" class="py-2.5 px-2 text-center rounded-xl border border-stone-300 text-sm font-bold focus:outline-none focus:border-terracotta" />
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 mb-1">Event Room ID (Separates different parties)</label>
+                <input type="text" id="hostEventIdInput" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2 text-sm font-mono-tech focus:outline-none focus:border-zinc-900" placeholder="summer-soiree-2026" />
               </div>
-              <p class="text-[11px] text-stone-400 mt-1.5">Pick a preset roll size or type any custom number (1–100).</p>
+
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 mb-1">Guest Welcome Note</label>
+                <input type="text" id="hostWelcomeInput" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-zinc-900" placeholder="Snap candid moments! Every shot goes to our album." />
+              </div>
+
+              <div class="grid sm:grid-cols-2 gap-3 pt-1">
+                <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-xs font-bold text-zinc-800">Shots Per Guest</label>
+                    <span id="limitValueDisplay" class="font-mono-tech font-bold text-sm bg-amber-400 text-zinc-950 px-2 py-0.5 rounded-lg">10</span>
+                  </div>
+                  <input type="range" id="hostPhotoLimitSlider" min="1" max="30" value="10" oninput="document.getElementById('limitValueDisplay').textContent = this.value" class="w-full accent-zinc-900 cursor-pointer" />
+                </div>
+
+                <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5">
+                  <label class="block text-xs font-bold text-zinc-800 mb-1">Host Gallery PIN (Optional)</label>
+                  <input type="text" id="hostPinInput" maxlength="12" placeholder="Leave blank = public" class="w-full bg-white border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs font-mono-tech focus:outline-none focus:border-zinc-900" />
+                  <p class="text-[10px] text-zinc-500 mt-1">If set, guests only see their own shots unless they enter this PIN.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Supabase Cloud Connection Card -->
+          <div class="bg-white rounded-3xl p-6 border border-zinc-200/90 shadow-sm space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-mono-tech uppercase tracking-wider text-emerald-600 font-bold">Shared Host Gallery</span>
+                  <span id="supabaseCardBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 font-bold">Not Connected</span>
+                </div>
+                <h3 class="font-extrabold text-lg text-zinc-900 mt-0.5">Supabase Cloud Connection</h3>
+                <p class="text-xs text-zinc-500 mt-0.5">Paste your Supabase Project URL and Anon Public Key so every guest's phone uploads into one shared gallery.</p>
+              </div>
             </div>
 
-            <!-- Save Settings Button -->
-            <div class="pt-2 flex flex-wrap gap-3">
-              <button onclick="saveHostSettings()" class="flex-1 py-3 px-5 rounded-xl bg-charcoal hover:bg-stone-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-check"></i>
-                <span>Update Event & QR Code</span>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 mb-1">Supabase Project URL</label>
+                <input type="url" id="sbUrlInput" placeholder="https://your-project-id.supabase.co" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2 text-xs font-mono-tech focus:outline-none focus:border-emerald-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 mb-1">Supabase Anon Public Key</label>
+                <input type="text" id="sbKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2 text-xs font-mono-tech focus:outline-none focus:border-emerald-600" />
+              </div>
+            </div>
+
+            <div class="pt-1 flex flex-wrap gap-2">
+              <button onclick="saveHostSettings()" class="flex-1 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs py-3 px-4 rounded-xl transition-colors shadow-sm">
+                Save & Update Guest QR Code
               </button>
-              <button onclick="simulateGuestScan()" class="py-3 px-4 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-mobile-screen-button"></i>
-                <span>Simulate Guest Scan</span>
+              <button onclick="testSupabaseConnection()" class="px-4 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition-colors">
+                Test Cloud Sync
               </button>
             </div>
           </div>
 
-          <!-- Event Data Management -->
-          <div class="bg-white rounded-3xl p-6 shadow-sm border border-stone-200/80 space-y-4">
-            <h3 class="text-base font-bold text-charcoal">Album & Guest Roll Controls</h3>
-            <div class="flex flex-wrap gap-3">
-              <button onclick="downloadAllPhotos()" class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-charcoal text-xs font-semibold flex items-center gap-2 transition">
-                <i class="fa-solid fa-download"></i>
-                <span>Download All Photos</span>
+          <!-- Testing & Reset Utilities -->
+          <div class="bg-white rounded-2xl p-4 border border-zinc-200/90 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-zinc-500 font-medium">Testing on your own phone?</span>
+            <div class="flex gap-2">
+              <button onclick="resetCurrentGuestRoll()" class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-semibold transition-colors">
+                Reset My Test Roll
               </button>
-              <button onclick="promptResetMyRoll()" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold flex items-center gap-2 transition">
-                <i class="fa-solid fa-rotate"></i>
-                <span>Reset My Guest Film Roll</span>
-              </button>
-              <button onclick="promptClearAllEventPhotos()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold flex items-center gap-2 transition">
-                <i class="fa-solid fa-trash-can"></i>
-                <span>Clear All Event Photos</span>
+              <button onclick="simulateGuestScan()" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold transition-colors">
+                Simulate Guest Scan →
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Right Column: Printable Table Tent QR Card (5 cols) -->
-        <div class="lg:col-span-5">
-          <div id="printable-qr-area" class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-stone-200 text-center space-y-5 relative overflow-hidden">
-            <!-- Decorative Top Film Strip -->
-            <div class="h-3 -mx-8 -mt-8 mb-4 bg-charcoal film-strip-holes"></div>
+        <!-- Right Column: Printable Guest QR Poster -->
+        <div class="md:col-span-2 bg-zinc-900 text-white rounded-3xl p-6 flex flex-col items-center justify-between text-center shadow-xl relative overflow-hidden">
+          <div class="space-y-1">
+            <span class="font-mono-tech text-[10px] uppercase tracking-widest text-amber-400">Scan to Open Camera</span>
+            <h3 id="posterEventTitle" class="font-extrabold text-xl leading-tight">Summer Rooftop Soirée</h3>
+            <p class="text-xs text-zinc-400">Point your phone camera at the QR code</p>
+          </div>
 
-            <div class="space-y-1">
-              <span class="text-[11px] font-mono uppercase tracking-widest text-terracotta font-bold">Scan to Open Camera</span>
-              <h3 id="qr-card-event-title" class="text-2xl font-bold text-charcoal">Sarah & Leo's Wedding</h3>
-              <p id="qr-card-subtitle" class="text-xs text-stone-500 max-w-xs mx-auto">No app download needed! Scan with your phone camera to take up to <strong class="text-charcoal">10 photos</strong>.</p>
-            </div>
+          <div class="my-5 bg-white p-4 rounded-2xl shadow-lg">
+            <canvas id="qrCanvas" class="w-48 h-48 mx-auto"></canvas>
+            <p class="font-mono-tech text-[11px] font-bold text-zinc-900 mt-2 tracking-tight" id="posterLimitBadge">10 SHOTS PER GUEST</p>
+          </div>
 
-            <!-- QR Code Canvas Container -->
-            <div class="p-4 bg-cream rounded-2xl border-2 border-dashed border-stone-300 inline-flex flex-col items-center justify-center mx-auto">
-              <canvas id="event-qr-canvas" class="rounded-lg"></canvas>
-              <span class="mt-2.5 text-[10px] font-mono text-stone-400 uppercase tracking-wider">Point Phone Camera Here</span>
+          <div class="w-full space-y-2">
+            <div class="bg-zinc-800/90 border border-zinc-700 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+              <span id="shareUrlText" class="font-mono-tech text-[10px] text-zinc-300 truncate">https://event.snaproll.app</span>
+              <button onclick="copyShareLink()" class="shrink-0 text-[11px] font-bold text-amber-400 hover:text-amber-300">Copy</button>
             </div>
-
-            <!-- Shareable URL Copy Bar -->
-            <div class="flex items-center gap-2 bg-stone-100 p-2 rounded-xl border border-stone-200">
-              <input id="share-url-input" type="text" readonly class="bg-transparent text-xs font-mono text-stone-600 flex-1 px-2 focus:outline-none truncate" />
-              <button onclick="copyShareUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-stone-50 text-charcoal text-xs font-semibold shadow-sm border border-stone-200 transition shrink-0">
-                <i class="fa-regular fa-copy mr-1"></i> Copy
-              </button>
-            </div>
-
-            <!-- Download & Print QR Actions -->
-            <div class="grid grid-cols-2 gap-3 pt-1">
-              <button onclick="downloadQrImage()" class="py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-charcoal text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                <i class="fa-solid fa-file-arrow-down"></i>
-                <span>Save QR PNG</span>
-              </button>
-              <button onclick="window.print()" class="py-2.5 px-4 rounded-xl bg-charcoal hover:bg-stone-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                <i class="fa-solid fa-print"></i>
-                <span>Print Table Card</span>
-              </button>
-            </div>
+            <button onclick="downloadQRPoster()" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition-colors flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Download QR Code PNG
+            </button>
           </div>
         </div>
 
@@ -546,986 +450,926 @@
 
   </main>
 
-  <!-- Subtle Footer -->
-  <footer class="py-6 text-center text-xs text-stone-400 border-t border-stone-200/60 mt-8">
-    <p>SnapRoll Event Camera • Instant QR Photo Sharing with Per-Guest Film Limits</p>
-  </footer>
+  <!-- Guest Name Modal -->
+  <div id="guestNameModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <h3 class="font-extrabold text-lg text-zinc-900">Sign Your Film Roll</h3>
+      <p class="text-xs text-zinc-500">Add your name so the host knows who snapped these photos.</p>
+      <input type="text" id="guestNameInput" maxlength="24" placeholder="Your name (e.g., Alex)" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-zinc-900" />
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeGuestNameModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 hover:bg-zinc-100">Cancel</button>
+        <button onclick="saveGuestName()" class="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-900 text-white hover:bg-zinc-800">Save Name</button>
+      </div>
+    </div>
+  </div>
 
-  <!-- ======================================================================= -->
-  <!-- APPLICATION LOGIC + FIREBASE / STORAGE PERSISTENCE                      -->
-  <!-- ======================================================================= -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <!-- Lightbox Modal -->
+  <div id="lightboxModal" onclick="closeLightbox(event)" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white p-4 pb-6 rounded-2xl max-w-lg w-full shadow-2xl space-y-3" onclick="event.stopPropagation()">
+      <div class="aspect-[4/3] bg-zinc-950 rounded-xl overflow-hidden">
+        <img id="lightboxImg" src="" alt="Full view" class="w-full h-full object-contain" />
+      </div>
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <p id="lightboxCaption" class="font-handwriting text-2xl text-zinc-900 leading-none"></p>
+          <p id="lightboxMeta" class="text-[11px] font-mono-tech text-zinc-400 mt-1"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="lightboxDownload" href="#" download="snaproll-photo.jpg" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-bold">Download</a>
+          <button onclick="closeLightbox()" class="px-3 py-1.5 rounded-lg bg-zinc-100 text-zinc-700 text-xs font-bold">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    // -------------------------------------------------------------------------
-    // 1. STATE & CONFIGURATION
-    // -------------------------------------------------------------------------
+  <canvas id="captureCanvas" class="hidden"></canvas>
+
+  <script>
+    // =========================================================================
+    // STATE & CONFIGURATION
+    // =========================================================================
     const STORAGE_KEYS = {
-      GUEST_ID: 'snaproll_guest_id',
-      GUEST_NAME: 'snaproll_guest_name',
-      LOCAL_SETTINGS: 'snaproll_event_settings',
-      LOCAL_PHOTOS: 'snaproll_event_photos',
+      CONFIG: 'snaproll_cloud_config_v2',
+      PHOTOS: 'snaproll_local_photos_v2',
+      GUEST_ID: 'snaproll_guest_id_v2',
+      GUEST_NAME: 'snaproll_guest_name_v2',
+      HOST_UNLOCKED: 'snaproll_host_unlocked_v2'
     };
 
-    const DEFAULT_SETTINGS = {
-      eventName: "Sarah & Leo's Wedding",
-      welcomeMessage: "Snap candid moments from tonight! Every guest gets a limited roll of film—make every shot count.",
-      photoLimit: 10
-    };
-
-    // Sample starter memories so the gallery looks welcoming out-of-the-box
-    const SAMPLE_PHOTOS = [
-      {
-        id: 'sample-1',
-        guestId: 'guest-demo-1',
-        guestName: 'Maya & Chris',
-        caption: 'Champagne toast before the ceremony! 🥂',
-        timestamp: Date.now() - 1000 * 60 * 48,
-        imageData: createSamplePolaroidArt('#FDE68A', '#D97706', '🥂', 'Golden Hour Cheers')
+    let state = {
+      config: {
+        eventId: 'default-event',
+        title: 'Summer Rooftop Soirée',
+        welcome: 'Snap candid moments! Every shot goes straight to the host album.',
+        limit: 10,
+        hostPin: '',
+        sbUrl: '',
+        sbKey: ''
       },
-      {
-        id: 'sample-2',
-        guestId: 'guest-demo-2',
-        guestName: 'Uncle David',
-        caption: 'Best dance floor crew in town',
-        timestamp: Date.now() - 1000 * 60 * 22,
-        imageData: createSamplePolaroidArt('#FED7AA', '#EA580C', '🪩', 'First Dance Magic')
-      },
-      {
-        id: 'sample-3',
-        guestId: 'guest-demo-3',
-        guestName: 'Elena R.',
-        caption: 'Table 4 table-selfie!',
-        timestamp: Date.now() - 1000 * 60 * 9,
-        imageData: createSamplePolaroidArt('#E0E7FF', '#4F46E5', '📸', 'Table 4 Crew')
-      }
-    ];
-
-    let appState = {
-      activeTab: 'guest',
-      galleryFilter: 'all',
       guestId: '',
-      guestName: '',
-      settings: { ...DEFAULT_SETTINGS },
+      guestName: 'Guest',
       photos: [],
-      useFirebase: false,
-      db: null,
-      auth: null,
-      user: null,
-      appId: 'snaproll-default',
-      mediaStream: null,
+      serverGuestCount: null,
+      hostUnlocked: false,
+      activeTab: 'camera',
+      galleryFilter: 'all',
+      stream: null,
       facingMode: 'environment',
-      pendingPhotoDataUrl: null
+      pendingDataUrl: null,
+      supabaseClient: null,
+      realtimeChannel: null
     };
 
-    // Generate crisp SVG data URLs for initial sample photos (zero external image failures)
-    function createSamplePolaroidArt(bgHex, accentHex, emoji, label) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
-        <defs>
-          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="${bgHex}"/>
-            <stop offset="100%" stop-color="#FAF7F2"/>
-          </linearGradient>
-        </defs>
-        <rect width="800" height="600" fill="url(#g)"/>
-        <circle cx="400" cy="260" r="115" fill="${accentHex}" fill-opacity="0.14"/>
-        <text x="400" y="290" font-size="96" text-anchor="middle" font-family="sans-serif">${emoji}</text>
-        <text x="400" y="425" font-size="34" font-weight="bold" fill="#1E1D1B" text-anchor="middle" font-family="sans-serif">${label}</text>
-        <text x="400" y="465" font-size="18" fill="#78716C" text-anchor="middle" font-family="monospace">SAMPLE MEMORY • SNAPROLL 35MM</text>
-      </svg>`;
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    }
-
-    // -------------------------------------------------------------------------
-    // 2. INITIALIZATION & URL PARAMETER PARSING
-    // -------------------------------------------------------------------------
-    async function initApp() {
-      initGuestIdentity();
-      parseUrlParameters();
-      await initPersistenceLayer();
-      renderAll();
-      generateEventQrCode();
-    }
-
-    function initGuestIdentity() {
-      try {
-        let storedId = localStorage.getItem(STORAGE_KEYS.GUEST_ID);
-        if (!storedId) {
-          storedId = 'guest-' + Math.random().toString(36).substring(2, 9);
-          localStorage.setItem(STORAGE_KEYS.GUEST_ID, storedId);
-        }
-        appState.guestId = storedId;
-
-        let storedName = localStorage.getItem(STORAGE_KEYS.GUEST_NAME);
-        if (!storedName) {
-          const shortNum = storedId.slice(-4).toUpperCase();
-          storedName = `Guest #${shortNum}`;
-          localStorage.setItem(STORAGE_KEYS.GUEST_NAME, storedName);
-        }
-        appState.guestName = storedName;
-      } catch (err) {
-        // Fallback if localStorage is blocked in strict sandboxed iframes
-        appState.guestId = 'guest-' + Math.random().toString(36).substring(2, 9);
-        appState.guestName = 'Guest #' + appState.guestId.slice(-4).toUpperCase();
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    function initApp() {
+      let gid = localStorage.getItem(STORAGE_KEYS.GUEST_ID);
+      if (!gid) {
+        gid = 'guest_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+        localStorage.setItem(STORAGE_KEYS.GUEST_ID, gid);
       }
-    }
+      state.guestId = gid;
 
-    // Support URL params encoded inside the QR code (e.g., ?mode=guest&event=...&limit=10)
-    function parseUrlParameters() {
+      const savedName = localStorage.getItem(STORAGE_KEYS.GUEST_NAME);
+      if (savedName) state.guestName = savedName;
+
+      const savedCfg = localStorage.getItem(STORAGE_KEYS.CONFIG);
+      if (savedCfg) {
+        try { state.config = { ...state.config, ...JSON.parse(savedCfg) }; } catch (e) {}
+      }
+
+      // Override config from QR URL parameters if scanned by a guest
       const params = new URLSearchParams(window.location.search);
-      const eventParam = params.get('event');
-      const limitParam = parseInt(params.get('limit'), 10);
-      const msgParam = params.get('msg');
-      const modeParam = params.get('mode');
-
-      if (eventParam) appState.settings.eventName = eventParam;
-      if (!isNaN(limitParam) && limitParam > 0 && limitParam <= 100) {
-        appState.settings.photoLimit = limitParam;
+      let urlUpdated = false;
+      if (params.get('event')) { state.config.eventId = params.get('event'); urlUpdated = true; }
+      if (params.get('title')) { state.config.title = params.get('title'); urlUpdated = true; }
+      if (params.get('welcome')) { state.config.welcome = params.get('welcome'); urlUpdated = true; }
+      if (params.get('limit')) {
+        const parsed = parseInt(params.get('limit'), 10);
+        if (!isNaN(parsed) && parsed >= 1 && parsed <= 50) state.config.limit = parsed;
+        urlUpdated = true;
       }
-      if (msgParam) appState.settings.welcomeMessage = msgParam;
+      if (params.get('pin') !== null) { state.config.hostPin = params.get('pin'); urlUpdated = true; }
+      if (params.get('sbUrl') && params.get('sbKey')) {
+        state.config.sbUrl = params.get('sbUrl');
+        state.config.sbKey = params.get('sbKey');
+        urlUpdated = true;
+      }
+      if (urlUpdated) {
+        localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config));
+      }
 
-      if (modeParam === 'guest' || modeParam === 'gallery' || modeParam === 'host') {
-        appState.activeTab = modeParam;
+      if (sessionStorage.getItem(STORAGE_KEYS.HOST_UNLOCKED) === 'true') {
+        state.hostUnlocked = true;
+      }
+
+      try {
+        const localPhotos = JSON.parse(localStorage.getItem(STORAGE_KEYS.PHOTOS) || '[]');
+        if (Array.isArray(localPhotos)) state.photos = localPhotos;
+      } catch (e) { state.photos = []; }
+
+      syncHostInputs();
+      updateUI();
+      generateQRCode();
+      initSupabaseClient();
+
+      setInterval(() => {
+        const el = document.getElementById('liveTimestamp');
+        if (el) el.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }, 1000);
+    }
+
+    // =========================================================================
+    // SUPABASE CLOUD INTEGRATION & REALTIME GALLERY
+    // =========================================================================
+    function initSupabaseClient() {
+      const url = (state.config.sbUrl || '').trim();
+      const key = (state.config.sbKey || '').trim();
+
+      if (state.realtimeChannel && state.supabaseClient) {
+        state.supabaseClient.removeChannel(state.realtimeChannel);
+        state.realtimeChannel = null;
+      }
+
+      if (!url || !key || !window.supabase) {
+        state.supabaseClient = null;
+        updateSyncBadge(false);
+        return;
+      }
+
+      try {
+        state.supabaseClient = window.supabase.createClient(url, key);
+        updateSyncBadge(true);
+        fetchCloudPhotos();
+        subscribeToRealtimePhotos();
+      } catch (err) {
+        console.error('Supabase init failed:', err);
+        state.supabaseClient = null;
+        updateSyncBadge(false);
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 3. FIREBASE FIRESTORE + LOCAL STORAGE FALLBACK
-    // -------------------------------------------------------------------------
-    async function initPersistenceLayer() {
-      const syncBadge = document.getElementById('sync-badge');
-      try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          appState.appId = typeof __app_id !== 'undefined' ? __app_id : 'snaproll-default';
-          const app = initializeApp(firebaseConfig);
-          appState.auth = getAuth(app);
-          appState.db = getFirestore(app);
+    function updateSyncBadge(isCloud) {
+      const pill = document.getElementById('syncStatusPill');
+      const cardBadge = document.getElementById('supabaseCardBadge');
+      if (isCloud) {
+        pill.textContent = 'Cloud Synced';
+        pill.className = 'text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold';
+        if (cardBadge) {
+          cardBadge.textContent = 'Connected';
+          cardBadge.className = 'text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
+        }
+      } else {
+        pill.textContent = 'Local Mode';
+        pill.className = 'text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold';
+        if (cardBadge) {
+          cardBadge.textContent = 'Not Connected';
+          cardBadge.className = 'text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 font-bold';
+        }
+      }
+    }
 
-          // Authenticate FIRST before any Firestore operations
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            const cred = await signInWithCustomToken(appState.auth, __initial_auth_token);
-            appState.user = cred.user;
-          } else {
-            const cred = await signInAnonymously(appState.auth);
-            appState.user = cred.user;
+    async function fetchCloudPhotos() {
+      if (!state.supabaseClient) return;
+      try {
+        const { data, error } = await state.supabaseClient
+          .from('event_photos')
+          .select('*')
+          .eq('event_id', state.config.eventId || 'default-event')
+          .order('created_at', { ascending: false })
+          .limit(200);
+
+        if (error) throw error;
+
+        state.photos = (data || []).map(row => ({
+          id: row.id,
+          guestId: row.guest_id,
+          guestName: row.guest_name || 'Guest',
+          caption: row.caption || '',
+          dataUrl: row.image_url,
+          timestamp: row.created_at
+        }));
+
+        const myCount = state.photos.filter(p => p.guestId === state.guestId).length;
+        state.serverGuestCount = myCount;
+        updateUI();
+      } catch (err) {
+        console.warn('Could not fetch cloud photos:', err.message);
+      }
+    }
+
+    function subscribeToRealtimePhotos() {
+      if (!state.supabaseClient) return;
+      const eventId = state.config.eventId || 'default-event';
+      state.realtimeChannel = state.supabaseClient
+        .channel('event-photos-' + eventId)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'event_photos',
+          filter: `event_id=eq.${eventId}`
+        }, (payload) => {
+          const row = payload.new;
+          if (!state.photos.some(p => p.id === row.id)) {
+            state.photos.unshift({
+              id: row.id,
+              guestId: row.guest_id,
+              guestName: row.guest_name || 'Guest',
+              caption: row.caption || '',
+              dataUrl: row.image_url,
+              timestamp: row.created_at
+            });
+            updateUI();
           }
+        })
+        .subscribe();
+    }
 
-          if (appState.user) {
-            appState.useFirebase = true;
-            syncBadge.textContent = 'Cloud Sync';
-            syncBadge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
-            subscribeToFirestore();
-            return;
-          }
-        }
-      } catch (e) {
-        console.warn('Cloud sync unavailable, falling back to local browser storage:', e);
+    async function testSupabaseConnection() {
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const key = document.getElementById('sbKeyInput').value.trim();
+      if (!url || !key) {
+        showToast('Paste both Project URL and Anon Key first', '⚠️');
+        return;
       }
-
-      // Local Storage Fallback
-      appState.useFirebase = false;
-      syncBadge.textContent = 'Local Mode';
-      syncBadge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold';
-      loadFromLocalStorage();
-    }
-
-    function subscribeToFirestore() {
-      if (!appState.user || !appState.db) return;
-
-      // 1. Subscribe to Event Settings
-      const settingsRef = doc(appState.db, 'artifacts', appState.appId, 'public', 'data', 'event_config', 'main');
-      onSnapshot(settingsRef, (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          // Keep URL overrides if explicitly scanned, otherwise use live Firestore event settings
-          const params = new URLSearchParams(window.location.search);
-          if (!params.get('event') && data.eventName) appState.settings.eventName = data.eventName;
-          if (!params.get('limit') && data.photoLimit) appState.settings.photoLimit = Number(data.photoLimit);
-          if (!params.get('msg') && data.welcomeMessage) appState.settings.welcomeMessage = data.welcomeMessage;
-          renderAll();
-          generateEventQrCode();
-        } else {
-          // Initialize Firestore config with defaults
-          setDoc(settingsRef, appState.settings).catch(() => {});
-        }
-      }, (err) => {
-        console.error('Settings snapshot error:', err);
-      });
-
-      // 2. Subscribe to Shared Photos Collection (simple collection query, sorted in JS)
-      const photosCol = collection(appState.db, 'artifacts', appState.appId, 'public', 'data', 'event_photos');
-      onSnapshot(photosCol, (snapshot) => {
-        const loaded = [];
-        snapshot.forEach((docSnap) => {
-          loaded.push({ id: docSnap.id, ...docSnap.data() });
-        });
-        // Sort newest first in JavaScript
-        loaded.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-        appState.photos = loaded.length > 0 ? loaded : [...SAMPLE_PHOTOS];
-        renderAll();
-      }, (err) => {
-        console.error('Photos snapshot error:', err);
-      });
-    }
-
-    function loadFromLocalStorage() {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const savedSettings = localStorage.getItem(STORAGE_KEYS.LOCAL_SETTINGS);
-        if (savedSettings && !params.get('event')) {
-          appState.settings = { ...appState.settings, ...JSON.parse(savedSettings) };
-        }
-
-        const savedPhotos = localStorage.getItem(STORAGE_KEYS.LOCAL_PHOTOS);
-        if (savedPhotos) {
-          appState.photos = JSON.parse(savedPhotos);
-        } else {
-          appState.photos = [...SAMPLE_PHOTOS];
-          localStorage.setItem(STORAGE_KEYS.LOCAL_PHOTOS, JSON.stringify(appState.photos));
-        }
-      } catch (e) {
-        appState.photos = [...SAMPLE_PHOTOS];
+        const tempClient = window.supabase.createClient(url, key);
+        const { error } = await tempClient.from('event_photos').select('id').limit(1);
+        if (error) throw error;
+        showToast('Supabase connected! Click Save & Update QR.', '✅');
+      } catch (err) {
+        showToast('Connection error: ' + err.message, '❌');
       }
     }
 
-    function persistLocalPhotos() {
-      try {
-        localStorage.setItem(STORAGE_KEYS.LOCAL_PHOTOS, JSON.stringify(appState.photos));
-      } catch (e) {
-        showToast('Browser storage full. Older local photos may not persist.', 'warning');
+    function refreshGallery() {
+      if (state.supabaseClient) {
+        fetchCloudPhotos();
+        showToast('Synced with cloud gallery', '🔄');
+      } else {
+        updateUI();
+        showToast('Gallery refreshed (Local Mode)', '✨');
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 4. GUEST PHOTO LIMIT & METRICS HELPERS
-    // -------------------------------------------------------------------------
-    function getMyUploadedPhotos() {
-      return appState.photos.filter(p => p.guestId === appState.guestId && !String(p.id).startsWith('sample-'));
-    }
-
-    function getRemainingShots() {
-      const used = getMyUploadedPhotos().length;
-      return Math.max(0, appState.settings.photoLimit - used);
-    }
-
-    function getUniqueGuestCount() {
-      const ids = new Set(appState.photos.map(p => p.guestId));
-      return ids.size;
-    }
-
-    // -------------------------------------------------------------------------
-    // 5. NAVIGATION & UI RENDERING
-    // -------------------------------------------------------------------------
-    window.switchTab = function(tabName) {
-      appState.activeTab = tabName;
-
-      // Stop webcam if navigating away from camera view
-      if (tabName !== 'guest') {
-        stopLiveCamera();
+    // =========================================================================
+    // PHOTO LIMITS & UI SYNC
+    // =========================================================================
+    function getGuestUsedCount() {
+      const localCount = state.photos.filter(p => p.guestId === state.guestId).length;
+      if (state.supabaseClient && state.serverGuestCount !== null) {
+        return Math.max(localCount, state.serverGuestCount);
       }
+      return localCount;
+    }
 
-      ['guest', 'gallery', 'host'].forEach(t => {
-        const viewEl = document.getElementById(`view-${t}`);
-        const btnEl = document.getElementById(`tab-btn-${t}`);
-        if (t === tabName) {
-          viewEl.classList.remove('hidden');
-          btnEl.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all bg-charcoal text-white shadow-sm';
-        } else {
-          viewEl.classList.add('hidden');
-          btnEl.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all text-stone-600 hover:text-charcoal';
-        }
-      });
+    function getShotsRemaining() {
+      return Math.max(0, state.config.limit - getGuestUsedCount());
+    }
 
-      if (tabName === 'host') {
-        generateEventQrCode();
-      }
-      renderAll();
-    };
+    function updateUI() {
+      const remaining = getShotsRemaining();
+      const limit = state.config.limit;
+      const used = getGuestUsedCount();
 
-    function renderAll() {
-      const { eventName, welcomeMessage, photoLimit } = appState.settings;
-      const myPhotos = getMyUploadedPhotos();
-      const usedCount = myPhotos.length;
-      const remaining = Math.max(0, photoLimit - usedCount);
+      document.getElementById('headerEventSubtitle').textContent = state.config.title;
+      document.getElementById('guestEventTitle').textContent = state.config.title;
+      document.getElementById('guestWelcomeMsg').textContent = state.config.welcome;
+      document.getElementById('guestBadgeName').textContent = state.guestName;
+      document.getElementById('posterEventTitle').textContent = state.config.title;
+      document.getElementById('posterLimitBadge').textContent = `${limit} SHOTS PER GUEST`;
+      document.getElementById('galleryTitle').textContent = `${state.config.title} — Roll`;
 
-      // Update Header & Event Titles
-      document.getElementById('header-event-name').textContent = eventName;
-      document.getElementById('guest-event-title').textContent = eventName;
-      document.getElementById('guest-welcome-msg').textContent = welcomeMessage;
-      document.getElementById('limit-event-name').textContent = eventName;
-      document.getElementById('gallery-event-title').textContent = eventName;
-      document.getElementById('qr-card-event-title').textContent = eventName;
-      document.getElementById('qr-card-subtitle').innerHTML = `No app download needed! Scan with your phone camera to take up to <strong class="text-charcoal">${photoLimit} photos</strong>.`;
+      document.getElementById('shotsRemainingLCD').textContent = String(remaining).padStart(2, '0');
+      document.getElementById('navCounterBadge').textContent = remaining;
+      document.getElementById('galleryCountBadge').textContent = state.photos.length;
 
-      // Update Guest Name
-      document.getElementById('display-guest-name').textContent = appState.guestName;
-
-      // Update Film Roll Counter & Segmented Bar
-      document.getElementById('shots-remaining-badge').textContent = `${remaining} of ${photoLimit} shots left`;
-      document.getElementById('guest-uploaded-count').textContent = `${usedCount} uploaded by you`;
-
-      const barEl = document.getElementById('film-frames-bar');
-      const displaySegments = Math.min(photoLimit, 20); // Cap visual boxes at 20 for clean layout
-      const filledRatio = photoLimit > 0 ? (remaining / photoLimit) : 0;
-      const activeSegments = Math.round(filledRatio * displaySegments);
-
-      barEl.style.gridTemplateColumns = `repeat(${displaySegments}, minmax(0, 1fr))`;
-      barEl.innerHTML = '';
+      const segmentsContainer = document.getElementById('filmSegments');
+      segmentsContainer.innerHTML = '';
+      const displaySegments = Math.min(limit, 30);
+      segmentsContainer.style.gridTemplateColumns = `repeat(${displaySegments}, minmax(0, 1fr))`;
       for (let i = 0; i < displaySegments; i++) {
         const seg = document.createElement('div');
-        seg.className = i < activeSegments
-          ? 'h-2.5 rounded-sm bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.5)] transition-all'
-          : 'h-2.5 rounded-sm bg-stone-700 transition-all';
-        barEl.appendChild(seg);
+        const filledThreshold = Math.round((remaining / limit) * displaySegments);
+        seg.className = i < filledThreshold
+          ? 'rounded-xs bg-amber-400 transition-all duration-300'
+          : 'rounded-xs bg-zinc-800 transition-all duration-300';
+        segmentsContainer.appendChild(seg);
       }
 
-      // Enforce Per-Guest Photo Limit State
-      const limitCard = document.getElementById('limit-reached-card');
-      const cameraDevice = document.getElementById('camera-device-container');
+      const outOfFilmEl = document.getElementById('outOfFilmState');
+      const shutterBtn = document.getElementById('shutterButton');
       if (remaining <= 0) {
-        limitCard.classList.remove('hidden');
-        cameraDevice.classList.add('hidden');
-        stopLiveCamera();
+        stopCameraStream();
+        outOfFilmEl.classList.remove('hidden');
+        document.getElementById('outOfFilmSubtitle').textContent = `You've used all ${limit} shots for this event. Your photos are safely stored in the gallery.`;
+        shutterBtn.disabled = true;
       } else {
-        limitCard.classList.add('hidden');
-        cameraDevice.classList.remove('hidden');
+        outOfFilmEl.classList.add('hidden');
+        shutterBtn.disabled = !state.stream;
       }
 
-      // Update Gallery Counts & Grid
-      document.getElementById('nav-photo-count').textContent = appState.photos.length;
-      document.getElementById('gallery-total-badge').textContent = `${appState.photos.length} Photo${appState.photos.length === 1 ? '' : 's'}`;
-      renderGalleryGrid();
+      const myPhotos = state.photos.filter(p => p.guestId === state.guestId);
+      const miniContainer = document.getElementById('guestMiniStripContainer');
+      const miniStrip = document.getElementById('guestMiniStrip');
+      if (myPhotos.length > 0) {
+        miniContainer.classList.remove('hidden');
+        miniStrip.innerHTML = myPhotos.slice(0, 10).map(photo => `
+          <button onclick="openLightbox('${photo.id}')" class="shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 border-white shadow-sm hover:scale-105 transition-transform">
+            <img src="${photo.dataUrl}" class="w-full h-full object-cover" alt="Shot" />
+          </button>
+        `).join('');
+      } else {
+        miniContainer.classList.add('hidden');
+      }
 
-      // Update Host Dashboard Stats & Inputs (only if user isn't actively typing in them)
-      document.getElementById('stat-total-photos').textContent = appState.photos.length;
-      document.getElementById('stat-active-guests').textContent = getUniqueGuestCount();
-      document.getElementById('stat-photo-limit').textContent = photoLimit;
-      document.getElementById('stat-your-shots').textContent = `${usedCount} / ${photoLimit}`;
-
-      const hostNameInput = document.getElementById('host-event-name');
-      if (document.activeElement !== hostNameInput) {
-        hostNameInput.value = eventName;
-      }
-      const hostMsgInput = document.getElementById('host-welcome-msg');
-      if (document.activeElement !== hostMsgInput) {
-        hostMsgInput.value = welcomeMessage;
-      }
-      const hostLimitInput = document.getElementById('host-custom-limit');
-      if (document.activeElement !== hostLimitInput) {
-        hostLimitInput.value = photoLimit;
-      }
-      highlightPresetLimitButton(photoLimit);
+      renderGallery();
     }
 
-    function renderGalleryGrid() {
-      const grid = document.getElementById('gallery-grid');
-      const emptyState = document.getElementById('gallery-empty-state');
-
-      const filtered = appState.galleryFilter === 'mine'
-        ? getMyUploadedPhotos()
-        : appState.photos;
-
-      if (filtered.length === 0) {
-        grid.innerHTML = '';
-        emptyState.classList.remove('hidden');
-        return;
-      }
-
-      emptyState.classList.add('hidden');
-      grid.innerHTML = filtered.map((photo, idx) => {
-        const timeStr = formatTimeAgo(photo.timestamp);
-        const safeCaption = escapeHtml(photo.caption || `Captured by ${photo.guestName}`);
-        const safeGuest = escapeHtml(photo.guestName || 'Guest');
-        // Subtle natural tilt for Polaroid authenticity
-        const tilts = ['rotate-0', 'sm:-rotate-1', 'sm:rotate-1'];
-        const tiltClass = tilts[idx % tilts.length];
-
-        return `
-          <article onclick="openLightbox('${photo.id}')" class="polaroid-card ${tiltClass} cursor-pointer flex flex-col justify-between group">
-            <div class="aspect-[4/3] w-full bg-stone-900 rounded overflow-hidden relative">
-              <img src="${photo.imageData}" alt="${safeCaption}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-              <div class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-white opacity-90">
-                ${timeStr}
-              </div>
-            </div>
-            <div class="pt-3 px-1">
-              <p class="font-handwriting text-2xl text-charcoal leading-tight truncate">${safeCaption}</p>
-              <div class="flex items-center justify-between mt-1.5 text-xs text-stone-500">
-                <span class="font-medium flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-terracotta"></span>
-                  ${safeGuest}
-                </span>
-                <span class="text-[11px] font-mono text-stone-400">#${String(filtered.length - idx).padStart(2, '0')}</span>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    // -------------------------------------------------------------------------
-    // 6. CAMERA CAPTURE, COMPRESSION & UPLOAD FLOW
-    // -------------------------------------------------------------------------
-    window.startLiveCamera = async function() {
-      if (getRemainingShots() <= 0) {
-        showToast('You have reached your photo limit!', 'warning');
-        return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Live camera not supported here—use Native Camera / Upload.', 'warning');
-        return;
-      }
+    // =========================================================================
+    // CAMERA & IMAGE CAPTURE
+    // =========================================================================
+    async function startLiveCamera() {
+      if (getShotsRemaining() <= 0) return;
+      stopCameraStream();
 
       try {
-        stopLiveCamera();
         const constraints = {
           video: {
-            facingMode: appState.facingMode,
+            facingMode: { ideal: state.facingMode },
             width: { ideal: 1280 },
             height: { ideal: 960 }
           },
           audio: false
         };
-
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
-        appState.mediaStream = stream;
+        state.stream = stream;
 
-        const videoEl = document.getElementById('camera-video');
-        videoEl.srcObject = stream;
-        await videoEl.play();
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = stream;
+        video.classList.remove('hidden');
 
-        // Toggle UI to Live Viewfinder
-        document.getElementById('camera-idle-state').classList.add('hidden');
-        document.getElementById('captured-preview-img').classList.add('hidden');
-        document.getElementById('caption-input-box').classList.add('hidden');
-        document.getElementById('review-controls').classList.add('hidden');
-        document.getElementById('idle-footer-hint').classList.add('hidden');
-
-        videoEl.classList.remove('hidden');
-        document.getElementById('viewfinder-guides').classList.remove('hidden');
-        document.getElementById('live-shutter-controls').classList.remove('hidden');
-        document.getElementById('flip-camera-btn').classList.remove('hidden');
+        document.getElementById('cameraIdleState').classList.add('hidden');
+        document.getElementById('capturedPreview').classList.add('hidden');
+        document.getElementById('reviewControls').classList.add('hidden');
+        document.getElementById('viewfinderOverlay').classList.remove('hidden');
+        document.getElementById('shutterButton').disabled = false;
       } catch (err) {
-        console.warn('getUserMedia failed or denied:', err);
-        showToast('Camera access blocked. Tap "Native Camera / Upload" instead!', 'warning');
+        showToast('Camera blocked — use "Native Camera / Upload" below', '📸');
       }
-    };
+    }
 
-    window.stopLiveCamera = function() {
-      if (appState.mediaStream) {
-        appState.mediaStream.getTracks().forEach(track => track.stop());
-        appState.mediaStream = null;
+    function stopCameraStream() {
+      if (state.stream) {
+        state.stream.getTracks().forEach(track => track.stop());
+        state.stream = null;
       }
-      const videoEl = document.getElementById('camera-video');
-      videoEl.srcObject = null;
-      videoEl.classList.add('hidden');
-      document.getElementById('viewfinder-guides').classList.add('hidden');
-      document.getElementById('live-shutter-controls').classList.add('hidden');
-      document.getElementById('flip-camera-btn').classList.add('hidden');
+      const video = document.getElementById('cameraVideo');
+      video.srcObject = null;
+      video.classList.add('hidden');
+      document.getElementById('viewfinderOverlay').classList.add('hidden');
+    }
 
-      if (!appState.pendingPhotoDataUrl) {
-        document.getElementById('camera-idle-state').classList.remove('hidden');
-        document.getElementById('idle-footer-hint').classList.remove('hidden');
-      }
-    };
+    function flipCamera() {
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      if (state.stream) startLiveCamera();
+      else showToast(`Switched to ${state.facingMode === 'user' ? 'front' : 'rear'} lens`, '🔄');
+    }
 
-    window.flipCamera = async function() {
-      appState.facingMode = appState.facingMode === 'environment' ? 'user' : 'environment';
-      await startLiveCamera();
-    };
+    function triggerShutterEffect() {
+      const flash = document.getElementById('flashOverlay');
+      flash.classList.remove('flash-active');
+      void flash.offsetWidth;
+      flash.classList.add('flash-active');
 
-    window.captureLivePhoto = function() {
-      const videoEl = document.getElementById('camera-video');
-      if (!videoEl || videoEl.readyState < 2) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(850, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      } catch (e) {}
+    }
 
-      triggerShutterEffect();
+    function captureFrame() {
+      if (!state.stream || getShotsRemaining() <= 0) return;
 
-      // Compress & draw video frame onto an offscreen canvas (max 960px wide)
-      const canvas = document.createElement('canvas');
-      const maxDim = 960;
-      let w = videoEl.videoWidth || 800;
-      let h = videoEl.videoHeight || 600;
+      const video = document.getElementById('cameraVideo');
+      const canvas = document.getElementById('captureCanvas');
+      const maxDim = 1280;
+      let w = video.videoWidth || 1024;
+      let h = video.videoHeight || 768;
       if (w > maxDim || h > maxDim) {
-        if (w > h) {
-          h = Math.round((h * maxDim) / w);
-          w = maxDim;
-        } else {
-          w = Math.round((w * maxDim) / h);
-          h = maxDim;
-        }
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
       }
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d');
 
-      // Mirror selfie camera naturally
-      if (appState.facingMode === 'user') {
+      if (state.facingMode === 'user') {
         ctx.translate(w, 0);
         ctx.scale(-1, 1);
       }
-      ctx.drawImage(videoEl, 0, 0, w, h);
+      ctx.drawImage(video, 0, 0, w, h);
 
-      // Subtle warm vintage film tint
-      ctx.fillStyle = 'rgba(255, 236, 200, 0.06)';
-      ctx.fillRect(0, 0, w, h);
+      state.pendingDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+      triggerShutterEffect();
+      showCapturedReview(state.pendingDataUrl);
+    }
 
-      const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
-      showCapturedReview(compressedDataUrl);
-    };
-
-    // Fallback/Native File Input Handler (<input type="file" capture="environment">)
-    window.handleNativeFileSelect = function(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      if (getRemainingShots() <= 0) {
-        showToast('You have already used all your shots!', 'warning');
-        event.target.value = '';
+    function handleNativeFile(event) {
+      if (getShotsRemaining() <= 0) {
+        showToast('You have reached your photo limit!', '🔒');
         return;
       }
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
 
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          triggerShutterEffect();
-          const canvas = document.createElement('canvas');
-          const maxDim = 960;
+          const canvas = document.getElementById('captureCanvas');
+          const maxDim = 1280;
           let w = img.width;
           let h = img.height;
           if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
           }
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
-          showCapturedReview(compressedDataUrl);
+          state.pendingDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+          triggerShutterEffect();
+          showCapturedReview(state.pendingDataUrl);
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
       event.target.value = '';
-    };
+    }
 
     function showCapturedReview(dataUrl) {
-      appState.pendingPhotoDataUrl = dataUrl;
-      stopLiveCamera();
-
-      document.getElementById('camera-idle-state').classList.add('hidden');
-      document.getElementById('idle-footer-hint').classList.add('hidden');
-
-      const previewImg = document.getElementById('captured-preview-img');
-      previewImg.src = dataUrl;
-      previewImg.classList.remove('hidden');
-
-      document.getElementById('caption-input-box').classList.remove('hidden');
-      document.getElementById('review-controls').classList.remove('hidden');
+      stopCameraStream();
+      const preview = document.getElementById('capturedPreview');
+      preview.src = dataUrl;
+      preview.classList.remove('hidden');
+      document.getElementById('cameraIdleState').classList.add('hidden');
+      document.getElementById('reviewControls').classList.remove('hidden');
+      document.getElementById('liveControls').classList.add('hidden');
+      document.getElementById('photoCaptionInput').value = '';
     }
 
-    window.retakePhoto = function() {
-      appState.pendingPhotoDataUrl = null;
-      document.getElementById('captured-preview-img').classList.add('hidden');
-      document.getElementById('caption-input-box').classList.add('hidden');
-      document.getElementById('review-controls').classList.add('hidden');
-      document.getElementById('photo-caption-input').value = '';
-      document.getElementById('camera-idle-state').classList.remove('hidden');
-      document.getElementById('idle-footer-hint').classList.remove('hidden');
-    };
+    function retakePhoto() {
+      state.pendingDataUrl = null;
+      document.getElementById('capturedPreview').classList.add('hidden');
+      document.getElementById('reviewControls').classList.add('hidden');
+      document.getElementById('liveControls').classList.remove('hidden');
+      startLiveCamera();
+    }
 
-    window.uploadCapturedPhoto = async function() {
-      if (!appState.pendingPhotoDataUrl) return;
-      if (getRemainingShots() <= 0) {
-        showToast('Photo limit reached!', 'warning');
-        retakePhoto();
-        renderAll();
-        return;
-      }
+    function dataURLtoBlob(dataurl) {
+      const arr = dataurl.split(',');
+      const mime = arr[0].match(/:(.*?);/)[1];
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) u8arr[n] = bstr.charCodeAt(n);
+      return new Blob([u8arr], { type: mime });
+    }
 
-      const uploadBtn = document.getElementById('upload-photo-btn');
+    async function confirmAndUploadPhoto() {
+      if (!state.pendingDataUrl || getShotsRemaining() <= 0) return;
+
+      const uploadBtn = document.getElementById('uploadBtn');
+      const uploadBtnText = document.getElementById('uploadBtnText');
       uploadBtn.disabled = true;
-      uploadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Developing...</span>';
+      uploadBtnText.textContent = 'Developing & Uploading...';
 
-      const captionText = document.getElementById('photo-caption-input').value.trim();
-      const newPhoto = {
-        guestId: appState.guestId,
-        guestName: appState.guestName,
-        caption: captionText || `Snap by ${appState.guestName}`,
-        timestamp: Date.now(),
-        imageData: appState.pendingPhotoDataUrl
-      };
+      const caption = document.getElementById('photoCaptionInput').value.trim();
+      const eventId = state.config.eventId || 'default-event';
 
       try {
-        if (appState.useFirebase && appState.user && appState.db) {
-          const photosCol = collection(appState.db, 'artifacts', appState.appId, 'public', 'data', 'event_photos');
-          await addDoc(photosCol, newPhoto);
-        } else {
-          // Local storage mode
-          newPhoto.id = 'photo-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-          appState.photos.unshift(newPhoto);
-          persistLocalPhotos();
+        let finalImageUrl = state.pendingDataUrl;
+        let photoId = 'photo_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+        let createdAt = new Date().toISOString();
+
+        // If Supabase is connected, enforce server-side roll limit & upload to Storage + DB
+        if (state.supabaseClient) {
+          const { count, error: countErr } = await state.supabaseClient
+            .from('event_photos')
+            .select('*', { count: 'exact', head: true })
+            .eq('event_id', eventId)
+            .eq('guest_id', state.guestId);
+
+          if (!countErr && count !== null && count >= state.config.limit) {
+            state.serverGuestCount = count;
+            updateUI();
+            throw new Error(`You've reached the ${state.config.limit}-photo limit for this event.`);
+          }
+
+          const blob = dataURLtoBlob(state.pendingDataUrl);
+          const filePath = `${eventId}/${state.guestId}_${Date.now()}.jpg`;
+
+          const { error: uploadErr } = await state.supabaseClient.storage
+            .from('event-photos')
+            .upload(filePath, blob, { contentType: 'image/jpeg', upsert: false });
+
+          if (uploadErr) throw uploadErr;
+
+          const { data: pubData } = state.supabaseClient.storage
+            .from('event-photos')
+            .getPublicUrl(filePath);
+
+          finalImageUrl = pubData.publicUrl;
+
+          const { data: insertedRow, error: dbErr } = await state.supabaseClient
+            .from('event_photos')
+            .insert([{
+              event_id: eventId,
+              guest_id: state.guestId,
+              guest_name: state.guestName,
+              caption: caption,
+              image_url: finalImageUrl
+            }])
+            .select()
+            .single();
+
+          if (dbErr) throw dbErr;
+          if (insertedRow) {
+            photoId = insertedRow.id;
+            createdAt = insertedRow.created_at;
+          }
+          state.serverGuestCount = (count || 0) + 1;
         }
 
-        appState.pendingPhotoDataUrl = null;
-        document.getElementById('photo-caption-input').value = '';
-        document.getElementById('captured-preview-img').classList.add('hidden');
-        document.getElementById('caption-input-box').classList.add('hidden');
-        document.getElementById('review-controls').classList.add('hidden');
-        document.getElementById('camera-idle-state').classList.remove('hidden');
-        document.getElementById('idle-footer-hint').classList.remove('hidden');
+        const newPhoto = {
+          id: photoId,
+          guestId: state.guestId,
+          guestName: state.guestName,
+          caption: caption,
+          dataUrl: finalImageUrl,
+          timestamp: createdAt
+        };
 
-        renderAll();
-        const left = getRemainingShots();
-        showToast(`Photo uploaded! ${left} shot${left === 1 ? '' : 's'} remaining.`, 'success');
+        if (!state.photos.some(p => p.id === newPhoto.id)) {
+          state.photos.unshift(newPhoto);
+        }
+
+        if (!state.supabaseClient) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(state.photos));
+          } catch (e) {
+            showToast('Local storage full — save your roll soon!', '⚠️');
+          }
+        }
+
+        state.pendingDataUrl = null;
+        document.getElementById('capturedPreview').classList.add('hidden');
+        document.getElementById('reviewControls').classList.add('hidden');
+        document.getElementById('liveControls').classList.remove('hidden');
+
+        updateUI();
+
+        const left = getShotsRemaining();
+        showToast(
+          left > 0
+            ? `Uploaded! ${left} shot${left === 1 ? '' : 's'} left on your roll.`
+            : 'Uploaded! Your roll is now complete.',
+          '🎞️'
+        );
+
+        if (left > 0) startLiveCamera();
       } catch (err) {
-        console.error('Upload error:', err);
-        showToast('Could not upload photo. Please try again.', 'error');
+        showToast(err.message || 'Upload failed — check connection', '❌');
       } finally {
         uploadBtn.disabled = false;
-        uploadBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Upload Shot</span>';
-      }
-    };
-
-    // Tactile Camera Flash + Web Audio Mechanical Shutter Click
-    function triggerShutterEffect() {
-      const flash = document.getElementById('flash-overlay');
-      flash.classList.remove('flash-active');
-      void flash.offsetWidth; // trigger reflow
-      flash.classList.add('flash-active');
-
-      // Synthesize a crisp disposable-camera mechanical shutter click using Web Audio API
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(950, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.065);
-          gain.gain.setValueAtTime(0.25, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.075);
-        }
-      } catch (e) {
-        // Ignore audio errors if blocked
+        uploadBtnText.textContent = 'Upload & Use 1 Shot';
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 7. GUEST NAME EDITOR & GALLERY FILTERS
-    // -------------------------------------------------------------------------
-    window.toggleGuestNameEditor = function() {
-      const editor = document.getElementById('guest-name-editor');
-      const input = document.getElementById('guest-name-input');
-      editor.classList.toggle('hidden');
-      if (!editor.classList.contains('hidden')) {
-        input.value = appState.guestName;
-        input.focus();
-      }
-    };
+    // =========================================================================
+    // GALLERY & HOST PIN LOCKING
+    // =========================================================================
+    function setGalleryFilter(filter) {
+      state.galleryFilter = filter;
+      document.getElementById('filter-all').className = filter === 'all'
+        ? 'px-3 py-1.5 rounded-lg bg-white text-zinc-900 shadow-sm'
+        : 'px-3 py-1.5 rounded-lg text-zinc-600';
+      document.getElementById('filter-mine').className = filter === 'mine'
+        ? 'px-3 py-1.5 rounded-lg bg-white text-zinc-900 shadow-sm'
+        : 'px-3 py-1.5 rounded-lg text-zinc-600';
+      renderGallery();
+    }
 
-    window.saveGuestName = function() {
-      const input = document.getElementById('guest-name-input');
-      const val = input.value.trim();
-      if (val) {
-        appState.guestName = val;
-        try {
-          localStorage.setItem(STORAGE_KEYS.GUEST_NAME, val);
-        } catch (e) {}
-        renderAll();
-        showToast(`Camera signed as "${val}"`, 'success');
-      }
-      document.getElementById('guest-name-editor').classList.add('hidden');
-    };
-
-    window.setGalleryFilter = function(filter) {
-      appState.galleryFilter = filter;
-      const allBtn = document.getElementById('filter-all-btn');
-      const mineBtn = document.getElementById('filter-mine-btn');
-      if (filter === 'all') {
-        allBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-charcoal shadow-sm transition';
-        mineBtn.className = 'px-3 py-1.5 rounded-lg text-stone-600 hover:text-charcoal transition';
+    function unlockHostGallery() {
+      const entered = document.getElementById('unlockGalleryPinInput').value.trim();
+      if (entered && entered === state.config.hostPin) {
+        state.hostUnlocked = true;
+        sessionStorage.setItem(STORAGE_KEYS.HOST_UNLOCKED, 'true');
+        document.getElementById('unlockGalleryPinInput').value = '';
+        showToast('Host gallery unlocked!', '🔓');
+        renderGallery();
       } else {
-        mineBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-charcoal shadow-sm transition';
-        allBtn.className = 'px-3 py-1.5 rounded-lg text-stone-600 hover:text-charcoal transition';
+        showToast('Incorrect Host PIN', '❌');
       }
-      renderGalleryGrid();
-    };
+    }
 
-    // -------------------------------------------------------------------------
-    // 8. HOST SETTINGS, QR CODE GENERATION & SIMULATE SCAN
-    // -------------------------------------------------------------------------
-    window.selectPresetLimit = function(num) {
-      document.getElementById('host-custom-limit').value = num;
-      highlightPresetLimitButton(num);
-    };
+    function renderGallery() {
+      const grid = document.getElementById('galleryGrid');
+      const empty = document.getElementById('emptyGalleryState');
+      const lockBox = document.getElementById('hostGalleryLockBox');
+      const privacyBadge = document.getElementById('galleryPrivacyBadge');
 
-    window.handleCustomLimitChange = function(val) {
-      const parsed = Math.max(1, Math.min(100, parseInt(val, 10) || 10));
-      document.getElementById('host-custom-limit').value = parsed;
-      highlightPresetLimitButton(parsed);
-    };
+      const hasPin = Boolean((state.config.hostPin || '').trim());
+      if (hasPin && state.hostUnlocked) {
+        privacyBadge.classList.remove('hidden');
+      } else {
+        privacyBadge.classList.add('hidden');
+      }
 
-    function highlightPresetLimitButton(activeLimit) {
-      document.querySelectorAll('.limit-preset-btn').forEach(btn => {
-        const btnLimit = parseInt(btn.dataset.limit, 10);
-        if (btnLimit === activeLimit) {
-          btn.className = 'limit-preset-btn py-2.5 rounded-xl border-2 border-terracotta bg-terracotta/10 text-terracotta text-sm font-bold transition';
-        } else {
-          btn.className = 'limit-preset-btn py-2.5 rounded-xl border border-stone-200 text-sm font-bold hover:border-terracotta transition';
-        }
+      if (hasPin && !state.hostUnlocked && state.galleryFilter === 'all') {
+        grid.innerHTML = '';
+        empty.classList.add('hidden');
+        lockBox.classList.remove('hidden');
+        return;
+      } else {
+        lockBox.classList.add('hidden');
+      }
+
+      const list = state.galleryFilter === 'mine'
+        ? state.photos.filter(p => p.guestId === state.guestId)
+        : state.photos;
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      const rotations = ['-rotate-1', 'rotate-1', '-rotate-2', 'rotate-2', 'rotate-0'];
+      grid.innerHTML = list.map((photo, idx) => {
+        const rot = rotations[idx % rotations.length];
+        const timeStr = new Date(photo.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const captionDisplay = photo.caption || `Snapped by ${photo.guestName}`;
+        return `
+          <div onclick="openLightbox('${photo.id}')" class="polaroid-card rounded-xl cursor-pointer ${rot}">
+            <div class="aspect-[4/3] bg-zinc-900 rounded-md overflow-hidden mb-3">
+              <img src="${photo.dataUrl}" alt="${captionDisplay}" class="w-full h-full object-cover" loading="lazy" />
+            </div>
+            <div class="px-1 flex items-end justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-handwriting text-xl text-zinc-900 truncate leading-tight">${escapeHtml(captionDisplay)}</p>
+                <p class="font-mono-tech text-[10px] text-zinc-400 uppercase mt-0.5">${escapeHtml(photo.guestName)} • ${timeStr}</p>
+              </div>
+              <span class="font-mono-tech text-[10px] text-zinc-300 shrink-0">#${String(list.length - idx).padStart(2, '0')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openLightbox(photoId) {
+      const photo = state.photos.find(p => p.id === photoId);
+      if (!photo) return;
+      document.getElementById('lightboxImg').src = photo.dataUrl;
+      document.getElementById('lightboxCaption').textContent = photo.caption || `Snapped by ${photo.guestName}`;
+      document.getElementById('lightboxMeta').textContent = `${photo.guestName} • ${new Date(photo.timestamp).toLocaleString()}`;
+      document.getElementById('lightboxDownload').href = photo.dataUrl;
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+    }
+
+    function downloadAllPhotos() {
+      const list = state.galleryFilter === 'mine'
+        ? state.photos.filter(p => p.guestId === state.guestId)
+        : state.photos;
+
+      if (list.length === 0) {
+        showToast('No photos to download yet', '📷');
+        return;
+      }
+      list.forEach((photo, idx) => {
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = photo.dataUrl;
+          a.target = '_blank';
+          a.download = `snaproll-${idx + 1}-${photo.guestName.toLowerCase().replace(/\s+/g, '-')}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }, idx * 250);
       });
+      showToast(`Downloading ${list.length} photo${list.length === 1 ? '' : 's'}...`, '⬇️');
     }
 
-    window.saveHostSettings = async function() {
-      const nameVal = document.getElementById('host-event-name').value.trim() || DEFAULT_SETTINGS.eventName;
-      const msgVal = document.getElementById('host-welcome-msg').value.trim() || DEFAULT_SETTINGS.welcomeMessage;
-      const limitVal = Math.max(1, Math.min(100, parseInt(document.getElementById('host-custom-limit').value, 10) || 10));
+    // =========================================================================
+    // HOST CONFIGURATION & QR GENERATOR
+    // =========================================================================
+    function syncHostInputs() {
+      document.getElementById('hostEventTitleInput').value = state.config.title;
+      document.getElementById('hostEventIdInput').value = state.config.eventId || 'default-event';
+      document.getElementById('hostWelcomeInput').value = state.config.welcome;
+      document.getElementById('hostPhotoLimitSlider').value = state.config.limit;
+      document.getElementById('limitValueDisplay').textContent = state.config.limit;
+      document.getElementById('hostPinInput').value = state.config.hostPin || '';
+      document.getElementById('sbUrlInput').value = state.config.sbUrl || '';
+      document.getElementById('sbKeyInput').value = state.config.sbKey || '';
+    }
 
-      appState.settings = {
-        eventName: nameVal,
-        welcomeMessage: msgVal,
-        photoLimit: limitVal
-      };
+    function saveHostSettings() {
+      const title = document.getElementById('hostEventTitleInput').value.trim() || 'Event Camera';
+      const eventId = document.getElementById('hostEventIdInput').value.trim().replace(/[^a-zA-Z0-9-_]/g, '-') || 'default-event';
+      const welcome = document.getElementById('hostWelcomeInput').value.trim() || 'Snap candid moments!';
+      const limit = parseInt(document.getElementById('hostPhotoLimitSlider').value, 10) || 10;
+      const hostPin = document.getElementById('hostPinInput').value.trim();
+      const sbUrl = document.getElementById('sbUrlInput').value.trim();
+      const sbKey = document.getElementById('sbKeyInput').value.trim();
 
-      if (appState.useFirebase && appState.user && appState.db) {
-        try {
-          const settingsRef = doc(appState.db, 'artifacts', appState.appId, 'public', 'data', 'event_config', 'main');
-          await setDoc(settingsRef, appState.settings);
-        } catch (e) {
-          console.error('Error saving settings to cloud:', e);
-        }
-      } else {
-        try {
-          localStorage.setItem(STORAGE_KEYS.LOCAL_SETTINGS, JSON.stringify(appState.settings));
-        } catch (e) {}
+      state.config = { eventId, title, welcome, limit, hostPin, sbUrl, sbKey };
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config));
+
+      if (hostPin) {
+        state.hostUnlocked = true;
+        sessionStorage.setItem(STORAGE_KEYS.HOST_UNLOCKED, 'true');
       }
 
-      renderAll();
-      generateEventQrCode();
-      showToast('Event settings & QR code updated!', 'success');
-    };
+      initSupabaseClient();
+      updateUI();
+      generateQRCode();
+      showToast('Event & QR code updated!', '✅');
+    }
 
     function buildGuestShareUrl() {
-      const url = new URL(window.location.href.split('?')[0]);
-      url.searchParams.set('mode', 'guest');
-      url.searchParams.set('event', appState.settings.eventName);
-      url.searchParams.set('limit', String(appState.settings.photoLimit));
-      return url.toString();
+      const baseUrl = window.location.href.split('?')[0];
+      const params = new URLSearchParams();
+      params.set('event', state.config.eventId || 'default-event');
+      params.set('title', state.config.title);
+      params.set('limit', String(state.config.limit));
+      params.set('welcome', state.config.welcome);
+      if (state.config.hostPin) params.set('pin', state.config.hostPin);
+      if (state.config.sbUrl && state.config.sbKey) {
+        params.set('sbUrl', state.config.sbUrl);
+        params.set('sbKey', state.config.sbKey);
+      }
+      return `${baseUrl}?${params.toString()}`;
     }
 
-    function generateEventQrCode() {
-      const shareUrl = buildGuestShareUrl();
-      const urlInput = document.getElementById('share-url-input');
-      if (urlInput) urlInput.value = shareUrl;
+    function generateQRCode() {
+      const url = buildGuestShareUrl();
+      document.getElementById('shareUrlText').textContent = url;
 
-      const canvas = document.getElementById('event-qr-canvas');
-      if (canvas && typeof QRious !== 'undefined') {
+      if (window.QRious) {
         new QRious({
-          element: canvas,
-          value: shareUrl,
-          size: 210,
-          level: 'M',
-          background: '#FAF7F2',
-          foreground: '#1E1D1B'
+          element: document.getElementById('qrCanvas'),
+          value: url,
+          size: 360,
+          level: 'L',
+          foreground: '#18181B',
+          background: '#FFFFFF'
         });
       }
     }
 
-    window.simulateGuestScan = function() {
-      saveHostSettings();
-      switchTab('guest');
-      showToast(`Simulated QR Scan! Welcome to ${appState.settings.eventName}`, 'success');
-    };
-
-    window.copyShareUrl = function() {
-      const urlInput = document.getElementById('share-url-input');
-      urlInput.select();
-      urlInput.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('Guest camera link copied to clipboard!', 'success');
-      } catch (e) {
-        showToast('Unable to copy link automatically.', 'warning');
-      }
-    };
-
-    window.downloadQrImage = function() {
-      const canvas = document.getElementById('event-qr-canvas');
-      if (!canvas) return;
-      const link = document.createElement('a');
-      link.download = `${appState.settings.eventName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-qr.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      showToast('QR Code PNG downloaded!', 'success');
-    };
-
-    window.downloadAllPhotos = function() {
-      if (appState.photos.length === 0) {
-        showToast('No photos to download yet.', 'warning');
-        return;
-      }
-      showToast(`Downloading ${appState.photos.length} photo(s)...`, 'success');
-      appState.photos.forEach((photo, index) => {
-        setTimeout(() => {
-          const a = document.createElement('a');
-          a.href = photo.imageData;
-          a.download = `snaproll-${index + 1}-${(photo.guestName || 'guest').replace(/\s+/g, '_')}.jpg`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-        }, index * 250);
+    function copyShareLink() {
+      const url = buildGuestShareUrl();
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('Guest camera link copied!', '🔗');
+      }).catch(() => {
+        showToast('Copy the URL from the box above', '📋');
       });
-    };
+    }
 
-    window.promptResetMyRoll = function() {
-      openConfirmModal(
-        'Reset Your Guest Film Roll?',
-        'This assigns you a fresh guest film roll so you can test taking photos from 0 again.',
-        () => {
-          const newId = 'guest-' + Math.random().toString(36).substring(2, 9);
-          appState.guestId = newId;
-          appState.guestName = 'Guest #' + newId.slice(-4).toUpperCase();
-          try {
-            localStorage.setItem(STORAGE_KEYS.GUEST_ID, appState.guestId);
-            localStorage.setItem(STORAGE_KEYS.GUEST_NAME, appState.guestName);
-          } catch (e) {}
-          renderAll();
-          showToast('Fresh roll loaded! You have full shots again.', 'success');
-        }
-      );
-    };
+    function downloadQRPoster() {
+      const qrCanvas = document.getElementById('qrCanvas');
+      const poster = document.createElement('canvas');
+      poster.width = 600;
+      poster.height = 760;
+      const ctx = poster.getContext('2d');
 
-    window.promptClearAllEventPhotos = function() {
-      openConfirmModal(
-        'Clear All Event Photos?',
-        'This will permanently remove all uploaded photos from the shared event gallery.',
-        async () => {
-          if (appState.useFirebase && appState.user && appState.db) {
-            try {
-              const photosCol = collection(appState.db, 'artifacts', appState.appId, 'public', 'data', 'event_photos');
-              const snap = await getDocs(photosCol);
-              const deletions = [];
-              snap.forEach(d => deletions.push(deleteDoc(d.ref)));
-              await Promise.all(deletions);
-            } catch (e) {
-              console.error('Error clearing Firestore photos:', e);
-            }
-          } else {
-            appState.photos = [];
-            persistLocalPhotos();
-          }
-          renderAll();
-          showToast('Event gallery cleared.', 'success');
-        }
-      );
-    };
+      ctx.fillStyle = '#18181B';
+      ctx.fillRect(0, 0, poster.width, poster.height);
 
-    // -------------------------------------------------------------------------
-    // 9. LIGHTBOX, CONFIRMATION MODAL & TOAST UTILITIES
-    // -------------------------------------------------------------------------
-    window.openLightbox = function(photoId) {
-      const photo = appState.photos.find(p => String(p.id) === String(photoId));
-      if (!photo) return;
+      ctx.fillStyle = '#FBBF24';
+      ctx.font = 'bold 20px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SCAN TO OPEN DISPOSABLE CAMERA', 300, 75);
 
-      document.getElementById('lightbox-img').src = photo.imageData;
-      document.getElementById('lightbox-caption').textContent = photo.caption || `Captured by ${photo.guestName}`;
-      document.getElementById('lightbox-meta').textContent = `Taken by ${photo.guestName} • ${formatTimeAgo(photo.timestamp)}`;
-      document.getElementById('lightbox-download').href = photo.imageData;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(state.config.title.slice(0, 28), 300, 125);
 
-      const modal = document.getElementById('lightbox-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    };
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.roundRect(110, 165, 380, 420, 24);
+      ctx.fill();
 
-    window.closeLightbox = function(event, force = false) {
-      if (force || event.target.id === 'lightbox-modal') {
-        const modal = document.getElementById('lightbox-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+      ctx.drawImage(qrCanvas, 140, 190, 320, 320);
+
+      ctx.fillStyle = '#18181B';
+      ctx.font = 'bold 22px monospace';
+      ctx.fillText(`${state.config.limit} SHOTS PER GUEST`, 300, 555);
+
+      ctx.fillStyle = '#A1A1AA';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('No app download required • Powered by SnapRoll', 300, 660);
+
+      const a = document.createElement('a');
+      a.href = poster.toDataURL('image/png');
+      a.download = `snaproll-qr-${state.config.title.toLowerCase().replace(/\s+/g, '-')}.png`;
+      a.click();
+      showToast('Printable QR poster downloaded!', '🖨️');
+    }
+
+    function resetCurrentGuestRoll() {
+      state.guestId = 'guest_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+      localStorage.setItem(STORAGE_KEYS.GUEST_ID, state.guestId);
+      state.serverGuestCount = 0;
+      updateUI();
+      showToast('New guest roll issued for testing!', '🎞️');
+    }
+
+    function simulateGuestScan() {
+      switchTab('camera');
+      showToast(`Welcome to ${state.config.title}! (${state.config.limit} shots)`, '👋');
+    }
+
+    // =========================================================================
+    // NAVIGATION & MODALS
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['camera', 'gallery', 'host'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'tab-btn px-3 py-1.5 rounded-lg bg-white text-zinc-900 shadow-sm transition-all flex items-center gap-1.5'
+          : 'tab-btn px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 transition-all flex items-center gap-1.5';
+      });
+      if (tab !== 'camera') stopCameraStream();
+      if (tab === 'gallery') {
+        if (state.supabaseClient) fetchCloudPhotos();
+        renderGallery();
       }
-    };
-
-    function openConfirmModal(title, message, onConfirm) {
-      const modal = document.getElementById('confirm-modal');
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-
-      const cancelBtn = document.getElementById('confirm-cancel-btn');
-      const okBtn = document.getElementById('confirm-ok-btn');
-
-      const close = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      cancelBtn.onclick = close;
-      okBtn.onclick = () => {
-        close();
-        onConfirm();
-      };
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      if (tab === 'host') generateQRCode();
     }
 
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-charcoal text-white border-stone-700',
-        warning: 'bg-amber-600 text-white border-amber-500',
-        error: 'bg-red-600 text-white border-red-500'
-      };
-      const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-exclamation text-white';
-
-      toast.className = `${colors[type] || colors.success} px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 transform translate-y-0 opacity-100`;
-      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
+    function openGuestNameModal() {
+      document.getElementById('guestNameInput').value = state.guestName === 'Guest' ? '' : state.guestName;
+      document.getElementById('guestNameModal').classList.remove('hidden');
+      document.getElementById('guestNameInput').focus();
     }
 
-    function formatTimeAgo(ts) {
-      if (!ts) return 'Just now';
-      const diffSec = Math.max(1, Math.floor((Date.now() - ts) / 1000));
-      if (diffSec < 60) return 'Just now';
-      const mins = Math.floor(diffSec / 60);
-      if (mins < 60) return `${mins}m ago`;
-      const hrs = Math.floor(mins / 60);
-      if (hrs < 24) return `${hrs}h ago`;
-      return new Date(ts).toLocaleDateString();
+    function closeGuestNameModal() {
+      document.getElementById('guestNameModal').classList.add('hidden');
+    }
+
+    function saveGuestName() {
+      const val = document.getElementById('guestNameInput').value.trim();
+      state.guestName = val || 'Guest';
+      localStorage.setItem(STORAGE_KEYS.GUEST_NAME, state.guestName);
+      closeGuestNameModal();
+      updateUI();
+      showToast(`Signed in as ${state.guestName}`, '✍️');
+    }
+
+    let toastTimer;
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('opacity-0', '-translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
     }
 
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
-    // Boot App
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
